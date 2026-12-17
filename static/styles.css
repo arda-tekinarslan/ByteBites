@@ -105,7 +105,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .top { position: sticky; top: 0; z-index: 20; background: #fff; border-bottom: 1px solid var(--line); }
 .top-bar { display: flex; align-items: center; gap: var(--s5); min-height: 72px; }
 .logo {
-  flex: none;
+  flex: none; min-height: 44px;
   display: inline-flex; align-items: center; gap: 10px;
   font: 800 2rem/1 var(--display); color: var(--plum); text-decoration: none;
 }
@@ -200,6 +200,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .results-bar { display: flex; align-items: center; justify-content: space-between; gap: var(--s4); margin-bottom: var(--s4); }
 .results-bar p { margin: 0; font-size: 1.1875rem; }
 .results-bar label { grid-auto-flow: column; align-items: center; gap: var(--s3); white-space: nowrap; }
+.range { color: var(--muted); white-space: nowrap; }
 .chips { list-style: none; margin: 0 0 var(--s5); padding: 0; display: flex; flex-wrap: wrap; gap: var(--s2); }
 .chips a { display: inline-flex; align-items: center; gap: var(--s2); min-height: 44px; padding: 0 var(--s3); background: var(--soft); border-radius: var(--r-control); color: var(--ink); font-weight: 600; text-decoration: none; }
 .chips a:hover { background: var(--line); }
@@ -294,7 +295,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
   .deal-meta .icon { display: none; }
   .deal .button { width: 100%; padding: 0 var(--s2); }
   .foot .wrap { grid-template-columns: 1fr; }
-  .results-bar label { font-size: 1rem; }
+  .results-bar label span { position: absolute; clip-path: inset(50%); } /* still read by screen readers */
 }
 
 /* Reservations on a phone: one block per reservation, the pickup code first. */
