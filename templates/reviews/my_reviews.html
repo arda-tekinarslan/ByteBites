@@ -1,32 +1,40 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}My reviews | ByteBites{% endblock %}
 
 {% block content %}
-<h1>My reviews</h1>
-{% for item in reservations %}
-  <section>
-    <h2>{{ item.business_name }} · Reservation #{{ item.reservation_id }}</h2>
-    <p>Picked up {{ item.picked_up_at }}</p>
+<div class="narrow">
+  <h1>My reviews</h1>
+  <p class="lead">You can review every reservation that you picked up, once.</p>
+  {% for item in reservations %}
+  <section class="review">
+    <div class="links"><h2>{{ item.business_name }}</h2>
+      {% if item.review_id and item.review_status != 'removed' %}{{ ui.rating(item.rating) }}{% endif %}</div>
+    <p class="sub">Reservation {{ item.reservation_id }}{% if item.picked_up_at %}, picked up {{ item.picked_up_at.strftime("%d %b %Y") }}{% endif %}</p>
     {% if item.review_status == 'removed' %}
-      <p>Your review was removed by a moderator.</p>
+    <p>{{ ui.status('removed') }} Your review was removed by a moderator.</p>
     {% elif item.review_id %}
-      <p>{{ item.rating }} / 5</p>
       {% if item.comment %}<p>{{ item.comment }}</p>{% endif %}
-      {% if item.owner_reply %}<p><strong>Business reply</strong> {{ item.owner_reply }}</p>{% endif %}
+      {% if item.owner_reply %}<p class="reply"><strong>Reply from the shop</strong><br>{{ item.owner_reply }}</p>{% endif %}
     {% else %}
-      <form method="post" action="{{ url_for('reviews.create_review', reservation_id=item.reservation_id) }}">
+    <details>
+      <summary>Write a review</summary>
+      <form class="form" method="post" action="{{ url_for('reviews.create_review', reservation_id=item.reservation_id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <p><label>Rating
+        <label>Rating
           <select name="rating" required>
             <option value="">Select a rating</option>
-            {% for value in range(1, 6) %}<option value="{{ value }}">{{ value }} / 5</option>{% endfor %}
+            {% for value in range(5, 0, -1) %}<option value="{{ value }}">{{ value }} / 5</option>{% endfor %}
           </select>
-        </label></p>
-        <p><label>Comment (optional)<br><textarea name="comment" maxlength="2000" rows="3"></textarea></label></p>
+        </label>
+        <label>Comment (optional) <textarea name="comment" maxlength="2000" rows="3"></textarea></label>
         <button type="submit">Submit review</button>
       </form>
+    </details>
     {% endif %}
   </section>
-{% else %}
-  <p>Reviews are available after you pick up a reservation.</p>
-{% endfor %}
+  {% else %}
+  <div class="empty"><h2>Nothing to review yet.</h2><p>Reviews are available after you pick up a reservation.</p></div>
+  {% endfor %}
+</div>
 {% endblock %}

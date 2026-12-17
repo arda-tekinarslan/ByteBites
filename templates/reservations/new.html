@@ -1,65 +1,80 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Make a reservation | ByteBites{% endblock %}
 
+{# csrf_token is a string on this page (from new_reservation), not the function that
+   the other pages call. #}
 {% block content %}
-<h1>Make a reservation</h1>
-<p><a href="{{ url_for('reservations.my_reservations') }}">My reservations</a></p>
+<div class="head">
+  <h1>Make a reservation</h1>
+  <a href="{{ url_for('reservations.my_reservations') }}">My reservations</a>
+</div>
 
-{% if listings %}
-    <form method="get" action="{{ url_for('reservations.new_reservation') }}">
-        <label for="listing">Select a listing:</label>
-        <select name="listing_id" id="listing" required>
-            <option value="">Choose a listing</option>
-            {# The list has 50 rows at most; a listing opened from a card may be another one. #}
-            {% if selected and selected not in listings %}
-                <option value="{{ selected.listing_id }}" selected>
-                    {{ selected.item_name }} — {{ selected.business_name }}
-                    — {{ selected.discounted_price }} TL
-                    ({{ selected.quantity_available }} available)
-                </option>
-            {% endif %}
-            {% for listing in listings %}
-                <option value="{{ listing.listing_id }}"
-                    {% if selected and selected.listing_id == listing.listing_id %}selected{% endif %}>
-                    {{ listing.item_name }} — {{ listing.business_name }}
-                    — {{ listing.discounted_price }} TL
-                    ({{ listing.quantity_available }} available)
-                </option>
-            {% endfor %}
-        </select>
-        <button type="submit">Show pickup slots</button>
-    </form>
-{% else %}
-    <p>No available listings at the moment.</p>
+{% if request.args.get('listing_id') and not selected %}
+<p class="flash">This listing can't be reserved any more. Choose another one.</p>
 {% endif %}
 
 {% if selected %}
-    <h2>{{ selected.item_name }} — {{ selected.business_name }}</h2>
-
+<div class="product">
+  <div class="product-photo">{{ ui.photo(selected.item_name, none, "(max-width: 900px) 100vw, 760px", lazy=false) }}</div>
+  <section class="product-buy" aria-labelledby="h-item">
+    <h2 id="h-item">{{ selected.item_name }}</h2>
+    <p class="lead">{{ selected.business_name }}</p>
+    {{ ui.price(selected, "price-large") }}
     {% if slots %}
-        <form method="post" action="{{ url_for('reservations.create_reservation') }}">
-            <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
-            <input type="hidden" name="listing_id" value="{{ selected.listing_id }}">
-
-            <p>
-                <label for="slot">Pickup time:</label>
-                <select name="slot_id" id="slot" required>
-                    {% for slot in slots %}
-                        <option value="{{ slot.slot_id }}">
-                            {{ slot.start_time }} – {{ slot.end_time }}
-                            ({{ slot.remaining }} places left)
-                        </option>
-                    {% endfor %}
-                </select>
-            </p>
-            <p>
-                <label for="quantity">Quantity:</label>
-                <input type="number" id="quantity" name="quantity"
-                       min="1" max="{{ selected.quantity_available }}" value="1" required>
-            </p>
-            <button type="submit">Reserve</button>
-        </form>
+    <form class="booking" method="post" action="{{ url_for('reservations.create_reservation') }}" data-booking="{{ selected.discounted_price }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+      <input type="hidden" name="listing_id" value="{{ selected.listing_id }}">
+      <fieldset>
+        <legend>Pickup time</legend>
+        <div class="slots">
+          {% for slot in slots %}
+          <label><input type="radio" name="slot_id" value="{{ slot.slot_id }}" required {% if loop.first %}checked{% endif %}>
+            <span>{{ ui.when(slot.start_time, slot.end_time) }} <span class="sub">{{ slot.remaining }} place{{ "" if slot.remaining == 1 else "s" }} left</span></span></label>
+          {% endfor %}
+        </div>
+      </fieldset>
+      <div class="booking-foot">
+        <div class="quantity">
+          <label for="quantity">Quantity ({{ selected.quantity_available }} available)</label>
+          <div class="stepper">
+            <button type="button" data-step="-1" aria-label="One less" hidden>&minus;</button>
+            <input type="number" id="quantity" name="quantity" min="1" max="{{ selected.quantity_available }}" value="1" required>
+            <button type="button" data-step="1" aria-label="One more" hidden>+</button>
+          </div>
+        </div>
+        {# app.js shows the total and the two buttons; the server computes the real total. #}
+        <p class="total" aria-live="polite" hidden>Total <strong data-total></strong></p>
+      </div>
+      <button type="submit" class="button-wide">Reserve</button>
+      <p class="hint">Allergy? Check the listing card or ask the shop before you reserve.</p>
+    </form>
     {% else %}
-        <p>No pickup slots are available for this listing.</p>
+    <p>No pickup slots are available for this listing.</p>
     {% endif %}
+  </section>
+</div>
+<h2 id="h-other">Choose another listing</h2>
+{% endif %}
+
+{% if listings or selected %}
+<form class="row-form" method="get" action="{{ url_for('reservations.new_reservation') }}">
+  <label class="field">Listing
+    <select name="listing_id" id="listing" required>
+      <option value="">Choose a listing</option>
+      {# The list has 50 rows at most; a listing opened from a card may be another one. #}
+      {% if selected and selected not in listings %}
+      <option value="{{ selected.listing_id }}" selected>{{ selected.item_name }}, {{ selected.business_name }}, {{ selected.discounted_price }} TL ({{ selected.quantity_available }} available)</option>
+      {% endif %}
+      {% for listing in listings %}
+      <option value="{{ listing.listing_id }}" {% if selected and selected.listing_id == listing.listing_id %}selected{% endif %}>{{ listing.item_name }}, {{ listing.business_name }}, {{ listing.discounted_price }} TL ({{ listing.quantity_available }} available)</option>
+      {% endfor %}
+    </select>
+  </label>
+  <button type="submit" class="button-quiet">Show pickup slots</button>
+</form>
+<p class="hint">This list shows the 50 listings that expire first. <a href="{{ url_for('listings.search') }}">Discover</a> has all of them.</p>
+{% else %}
+<div class="empty"><h2>No available listings at the moment.</h2><p>Shops add new ones every day.</p></div>
 {% endif %}
 {% endblock %}
