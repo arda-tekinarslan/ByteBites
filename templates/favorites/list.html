@@ -1,0 +1,38 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>My favorites</h1>
+{% if businesses %}
+  <form method="post" action="{{ url_for('favorites.add_favorite') }}">
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <label>Business
+      <select name="business_id" required>
+        <option value="">Select a business</option>
+        {% for business in businesses %}
+          <option value="{{ business.business_id }}">{{ business.name }} · {{ business.district }}</option>
+        {% endfor %}
+      </select>
+    </label>
+    <button type="submit">Add to favorites</button>
+  </form>
+{% endif %}
+
+<ul>
+  {% for favorite in favorites %}
+    <li>
+      {% if favorite.is_public %}
+        <a href="{{ url_for('reviews.business_reviews', business_id=favorite.business_id) }}">{{ favorite.name }}</a>
+      {% else %}
+        {{ favorite.name }} (currently unavailable)
+      {% endif %}
+      · {{ favorite.district }}
+      <form method="post" action="{{ url_for('favorites.remove_favorite', business_id=favorite.business_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button type="submit" aria-label="Remove {{ favorite.name }} from favorites">Remove</button>
+      </form>
+    </li>
+  {% else %}
+    <li>You have no favorites yet.</li>
+  {% endfor %}
+</ul>
+{% endblock %}
