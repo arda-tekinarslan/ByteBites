@@ -9,6 +9,14 @@
         <label for="listing">Select a listing:</label>
         <select name="listing_id" id="listing" required>
             <option value="">Choose a listing</option>
+            {# The list has 50 rows at most; a listing opened from a card may be another one. #}
+            {% if selected and selected not in listings %}
+                <option value="{{ selected.listing_id }}" selected>
+                    {{ selected.item_name }} — {{ selected.business_name }}
+                    — {{ selected.discounted_price }} TL
+                    ({{ selected.quantity_available }} available)
+                </option>
+            {% endif %}
             {% for listing in listings %}
                 <option value="{{ listing.listing_id }}"
                     {% if selected and selected.listing_id == listing.listing_id %}selected{% endif %}>
