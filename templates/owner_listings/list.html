@@ -28,6 +28,7 @@
         {# Cancel changes data, so it is a POST form, never a GET link #}
         <form method="post" action="{{ url_for('owner_listings.cancel_listing', listing_id=l.listing_id) }}"
               onsubmit="return confirm('Cancel this listing?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit">Cancel</button>
         </form>
         {% endif %}

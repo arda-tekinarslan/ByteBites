@@ -31,6 +31,7 @@
         {# Delete changes data, so it is a POST form, never a GET link. #}
         <form method="post" action="{{ url_for('items.delete_item', item_id=i.item_id) }}"
               onsubmit="return confirm('Delete this item?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           {# confirm() only prevents accidental clicks; the real checks are on the server #}
           <button type="submit">Delete</button>
         </form>

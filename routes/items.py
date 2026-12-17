@@ -12,7 +12,7 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 # request.form: one key can hold several values (e.g. several allergens).
 from werkzeug.datastructures import MultiDict
 
-from auth import role_required
+from auth import check_csrf, role_required
 from db import get_connection
 
 bp = Blueprint("items", __name__)
@@ -128,6 +128,8 @@ def list_items():
 @bp.route("/owner/items/new", methods=["GET", "POST"])
 @role_required("owner")
 def new_item():
+    if request.method == "POST":
+        check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -157,7 +159,7 @@ def new_item():
                         item_id = cursor.lastrowid  # the new AUTO_INCREMENT id
                         save_allergens(cursor, item_id, data["allergens"])
                         connection.commit()
-                        flash(f"'{data['name']}' was added.")
+                        flash(f"'{data['name']}' was added.", "success")
                         return redirect(url_for("items.list_items"))
                     except pymysql.err.IntegrityError as e:
                         connection.rollback()
@@ -166,7 +168,7 @@ def new_item():
                         else:
                             raise
                 for message in errors:
-                    flash(message)
+                    flash(message, "error")
     finally:
         connection.close()
     return render_template("items/form.html", categories=categories, allergens=allergens,
@@ -176,6 +178,8 @@ def new_item():
 @bp.route("/owner/items/<int:item_id>/edit", methods=["GET", "POST"])
 @role_required("owner")
 def edit_item(item_id):
+    if request.method == "POST":
+        check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -213,7 +217,7 @@ def edit_item(item_id):
                     cursor.execute("DELETE FROM food_item_allergens WHERE item_id = %s", (item_id,))
                     save_allergens(cursor, item_id, data["allergens"])
                     connection.commit()
-                    flash(f"'{data['name']}' was updated.")
+                    flash(f"'{data['name']}' was updated.", "success")
                     return redirect(url_for("items.list_items"))
                 except pymysql.err.IntegrityError as e:
                     connection.rollback()
@@ -229,7 +233,7 @@ def edit_item(item_id):
                     else:
                         raise
             for message in errors:
-                flash(message)
+                flash(message, "error")
     finally:
         connection.close()
     return render_template("items/form.html", categories=categories,
@@ -239,6 +243,7 @@ def edit_item(item_id):
 @bp.route("/owner/items/<int:item_id>/delete", methods=["POST"])
 @role_required("owner")
 def delete_item(item_id):
+    check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -263,7 +268,7 @@ def delete_item(item_id):
                 cursor.execute("DELETE FROM food_items WHERE item_id = %s", (item_id,))
                 message = f"'{item['name']}' was deleted."
             connection.commit()
-            flash(message)
+            flash(message, "success")
     finally:
         connection.close()
     return redirect(url_for("items.list_items"))
