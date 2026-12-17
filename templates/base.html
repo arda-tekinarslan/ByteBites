@@ -11,15 +11,20 @@
     <a href="{{ url_for('index') }}">ByteBites</a>
     <a href="/listings">Listings</a>
     <a href="/listings/expiring">Expiring</a>
+    <a href="{{ url_for('reviews.ratings_report') }}">Ratings report</a>
     {% if session.get('role') == 'customer' %}
       <a href="{{ url_for('reservations.my_reservations') }}">My reservations</a>
+      <a href="{{ url_for('favorites.list_favorites') }}">My favorites</a>
+      <a href="{{ url_for('reviews.my_reviews') }}">My reviews</a>
     {% elif session.get('role') == 'owner' %}
       <a href="{{ url_for('businesses.owner_list') }}">My businesses</a>
       <a href="{{ url_for('items.list_items') }}">Items</a>
       <a href="{{ url_for('owner_listings.list_listings') }}">My listings</a>
       <a href="/owner/reservations">Reservations</a>
+      <a href="{{ url_for('reviews.owner_reviews') }}">Business reviews</a>
     {% elif session.get('role') == 'admin' %}
       <a href="{{ url_for('businesses.admin_pending') }}">Pending businesses</a>
+      <a href="{{ url_for('reviews.admin_reviews') }}">Review moderation</a>
     {% endif %}
     {% if session.get('user_id') %}
       <span>{{ session.get('name') }} ({{ session.get('role') }})</span>
