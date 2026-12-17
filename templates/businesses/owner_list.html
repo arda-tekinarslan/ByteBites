@@ -1,45 +1,41 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}My businesses | ByteBites{% endblock %}
 
 {% block content %}
-<h1>My businesses</h1>
-<p>
-    <a href="{{ url_for('businesses.new_business') }}">+ Add a new business</a> ·
-    <a href="{{ url_for('businesses.dashboard') }}">My dashboard</a>
-</p>
-<table>
-    <tr>
-        <th>Name</th>
-        <th>Type</th>
-        <th>District</th>
-        <th>Status</th>
-        <th></th>
-    </tr>
+<div class="head">
+  <h1>My businesses</h1>
+  <a class="button" href="{{ url_for('businesses.new_business') }}">Add a business</a>
+</div>
+
+{% if businesses %}
+<table class="stack">
+  <thead><tr><th>Name</th><th>Type</th><th>District</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead>
+  <tbody>
     {% for b in businesses %}
     <tr>
-        <td>{{ b.name }}</td>
-        <td>{{ b.business_type }}</td>
-        <td>{{ b.district }}</td>
-        <td>
-            {{ b.approval_status }}
-            {% if b.rejection_reason %}<br><em>Reason: {{ b.rejection_reason }}</em>{% endif %}
-        </td>
-        <td>
-            {% if b.approval_status == 'approved' %}
-            <a href="{{ url_for('businesses.profile', business_id=b.business_id) }}">Profile</a>
-            {% endif %}
-            <a href="{{ url_for('slots.list_slots', business_id=b.business_id) }}">Slots</a>
-            <a href="{{ url_for('businesses.edit_business', business_id=b.business_id) }}">Edit</a>
-            {# Delete changes data, so it is a POST form, not a link. #}
-            <form method="post" action="{{ url_for('businesses.delete_business', business_id=b.business_id) }}"
-                  style="display:inline" onsubmit="return confirm('Delete this business?');">
-                <button type="submit">Delete</button>
-            </form>
-        </td>
-    </tr>
-    {% else %}
-    <tr>
-        <td colspan="5">No businesses yet.</td>
+      <td>{{ b.name }}</td>
+      <td data-label="Type">{{ b.business_type|capitalize }}</td>
+      <td data-label="District">{{ b.district }}</td>
+      <td data-label="Status"><span>{{ ui.status(b.approval_status) }}
+        {% if b.rejection_reason %}<span class="sub">Reason: {{ b.rejection_reason }}</span>{% endif %}</span></td>
+      <td class="actions"><div>
+        {% if b.approval_status == 'approved' %}
+        <a href="{{ url_for('businesses.profile', business_id=b.business_id) }}">Profile</a>
+        {% endif %}
+        <a href="{{ url_for('slots.list_slots', business_id=b.business_id) }}">Slots</a>
+        <a href="{{ url_for('businesses.edit_business', business_id=b.business_id) }}">Edit</a>
+        {# Delete changes data, so it is a POST form, not a link. #}
+        <form method="post" action="{{ url_for('businesses.delete_business', business_id=b.business_id) }}"
+              onsubmit="return confirm('Delete this business?');">
+          <button type="submit">Delete</button>
+        </form>
+      </div></td>
     </tr>
     {% endfor %}
+  </tbody>
 </table>
+{% else %}
+<div class="empty"><h2>No businesses yet.</h2><p>Add your shop. It becomes visible after an admin approves it.</p></div>
+{% endif %}
 {% endblock %}

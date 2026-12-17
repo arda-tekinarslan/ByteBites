@@ -1,46 +1,44 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Pickup slots of {{ business.name }} | ByteBites{% endblock %}
 
 {% block content %}
-<h1>Pickup slots of '{{ business.name }}'</h1>
-<p>
-    <a href="{{ url_for('slots.new_slot', business_id=business.business_id) }}">+ Add a new slot</a> ·
-    <a href="{{ url_for('businesses.owner_list') }}">Back to my businesses</a>
-</p>
+<div class="head">
+  <h1>Pickup slots of '{{ business.name }}'</h1>
+  <div class="links">
+    <a href="{{ url_for('businesses.owner_list') }}">My businesses</a>
+    <a class="button" href="{{ url_for('slots.new_slot', business_id=business.business_id) }}">Add a slot</a>
+  </div>
+</div>
 
-<table>
-    <tr>
-        <th>Date</th>
-        <th>Time</th>
-        <th>Capacity</th>
-        <th>Used</th>
-        <th>Remaining</th>
-        <th>Status</th>
-        <th></th>
-    </tr>
+{% if slots %}
+<table class="stack">
+  <thead><tr><th>Date</th><th>Time</th><th>Capacity</th><th>Used</th><th>Remaining</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead>
+  <tbody>
     {% for s in slots %}
     <tr>
-        <td>{{ s.start_time.strftime('%Y-%m-%d') }}</td>
-        <td>{{ s.start_time.strftime('%H:%M') }} – {{ s.end_time.strftime('%H:%M') }}</td>
-        <td>{{ s.capacity }}</td>
-        <td>{{ s.used }}</td>
-        <td>{{ s.remaining }}</td>
-        <td>{{ s.status }}{% if not s.upcoming %} (past){% endif %}</td>
-        <td>
-            {# Only open, not yet started slots can be changed. #}
-            {% if s.status == 'open' and s.upcoming %}
-            <a href="{{ url_for('slots.edit_slot', slot_id=s.slot_id) }}">Edit</a>
-            <form method="post" action="{{ url_for('slots.cancel_slot', slot_id=s.slot_id) }}"
-                  style="display:inline"
-                  onsubmit="return confirm('Cancel this slot? Its pending and confirmed reservations will be cancelled too.');">
-                <button type="submit">Cancel</button>
-            </form>
-            {% endif %}
-        </td>
-    </tr>
-    {% else %}
-    <tr>
-        <td colspan="7">No slots yet.</td>
+      <td class="number">{{ s.start_time.strftime('%a %d %b %Y') }}</td>
+      <td data-label="Time" class="number">{{ s.start_time.strftime('%H:%M') }} to {{ s.end_time.strftime('%H:%M') }}</td>
+      <td data-label="Capacity" class="number">{{ s.capacity }}</td>
+      <td data-label="Used" class="number">{{ s.used }}</td>
+      <td data-label="Remaining" class="number">{{ s.remaining }}</td>
+      {# A past slot keeps the stored status "open", but nobody can book it any more. #}
+      <td data-label="Status"><span>{% if s.status == 'open' and not s.upcoming %}{{ ui.status('past') }}{% else %}{{ ui.status(s.status) }}{% endif %}</span></td>
+      <td class="actions"><div>
+        {# Only open, not yet started slots can be changed. #}
+        {% if s.status == 'open' and s.upcoming %}
+        <a href="{{ url_for('slots.edit_slot', slot_id=s.slot_id) }}">Edit</a>
+        <form method="post" action="{{ url_for('slots.cancel_slot', slot_id=s.slot_id) }}"
+              onsubmit="return confirm('Cancel this slot? Its pending and confirmed reservations will be cancelled too.');">
+          <button type="submit">Cancel</button>
+        </form>
+        {% endif %}
+      </div></td>
     </tr>
     {% endfor %}
+  </tbody>
 </table>
+{% else %}
+<div class="empty"><h2>No slots yet.</h2><p>Customers can reserve only when your shop has an open pickup slot.</p></div>
+{% endif %}
 {% endblock %}

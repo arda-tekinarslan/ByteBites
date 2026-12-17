@@ -1,49 +1,42 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}My listings | ByteBites{% endblock %}
 
 {% block content %}
-<h1>My listings</h1>
-<p>
-    <a href="{{ url_for('owner_listings.new_listing') }}">+ Publish a new listing</a> ·
-    <a href="{{ url_for('items.list_items') }}">My food items</a>
-</p>
+<div class="head">
+  <h1>My listings</h1>
+  <a class="button" href="{{ url_for('owner_listings.new_listing') }}">Publish a listing</a>
+</div>
 
-<table>
-    <tr>
-        <th>Item</th>
-        <th>Business</th>
-        <th>Price</th>
-        <th>Available / total</th>
-        <th>Reserved</th>
-        <th>Best before</th>
-        <th>State</th>
-        <th></th>
-    </tr>
+{% if listings %}
+<table class="stack">
+  <thead><tr><th>Item</th><th>Price</th><th>Available / total</th><th>Reserved</th><th>Best before</th><th>State</th><th><span class="sr">Actions</span></th></tr></thead>
+  <tbody>
     {% for l in listings %}
     <tr>
-        <td>{{ l.item }}</td>
-        <td>{{ l.business }}</td>
-        <td><s>{{ l.original_price }}</s> {{ l.discounted_price }} TL</td>
-        <td>{{ l.quantity_available }} / {{ l.quantity_total }}</td>
-        <td>{{ l.reserved }}</td>
-        <td>{{ l.best_before.strftime('%d.%m.%Y %H:%M') }}</td>
-        {# state is derived in SQL (CASE): only 'active' / 'cancelled' are stored #}
-        <td>{{ l.state }}</td>
-        <td>
-            {# a cancelled listing can be neither edited nor cancelled again #}
-            {% if l.state != 'cancelled' %}
-            <a href="{{ url_for('owner_listings.edit_listing', listing_id=l.listing_id) }}">Edit</a>
-            {# Cancel changes data, so it is a POST form, never a GET link #}
-            <form method="post" action="{{ url_for('owner_listings.cancel_listing', listing_id=l.listing_id) }}"
-                style="display:inline" onsubmit="return confirm('Cancel this listing?');">
-                <button type="submit">Cancel</button>
-            </form>
-            {% endif %}
-        </td>
-    </tr>
-    {% else %}
-    <tr>
-        <td colspan="8">No listings yet.</td>
+      <td>{{ l.item }}<span class="sub">{{ l.business }}</span></td>
+      <td data-label="Price" class="number"><span><strong>{{ l.discounted_price }} TL</strong> <s><span class="sr">instead of </span>{{ l.original_price }}</s></span></td>
+      <td data-label="Available" class="number">{{ l.quantity_available }} / {{ l.quantity_total }}</td>
+      <td data-label="Reserved" class="number">{{ l.reserved }}</td>
+      <td data-label="Best before" class="number">{{ l.best_before.strftime('%d.%m.%Y %H:%M') }}</td>
+      {# state is derived in SQL (CASE): only 'active' / 'cancelled' are stored #}
+      <td data-label="State"><span>{{ ui.status(l.state) }}</span></td>
+      <td class="actions"><div>
+        {# a cancelled listing can be neither edited nor cancelled again #}
+        {% if l.state != 'cancelled' %}
+        <a href="{{ url_for('owner_listings.edit_listing', listing_id=l.listing_id) }}">Edit</a>
+        {# Cancel changes data, so it is a POST form, never a GET link #}
+        <form method="post" action="{{ url_for('owner_listings.cancel_listing', listing_id=l.listing_id) }}"
+              onsubmit="return confirm('Cancel this listing?');">
+          <button type="submit">Cancel</button>
+        </form>
+        {% endif %}
+      </div></td>
     </tr>
     {% endfor %}
+  </tbody>
 </table>
+{% else %}
+<div class="empty"><h2>No listings yet.</h2><p>Publish an item with a lower price and a quantity, and customers can reserve it.</p></div>
+{% endif %}
 {% endblock %}
