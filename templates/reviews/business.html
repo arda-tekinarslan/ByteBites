@@ -1,0 +1,15 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Reviews for {{ business.name }}</h1>
+{% for review in reviews %}
+  <article>
+    <h2>{{ review.customer_name }} · {{ review.rating }} / 5</h2>
+    <p>{{ review.created_at }}</p>
+    {% if review.comment %}<p>{{ review.comment }}</p>{% endif %}
+    {% if review.owner_reply %}<p><strong>Business reply</strong> {{ review.owner_reply }}</p>{% endif %}
+  </article>
+{% else %}
+  <p>No reviews yet.</p>
+{% endfor %}
+{% endblock %}
