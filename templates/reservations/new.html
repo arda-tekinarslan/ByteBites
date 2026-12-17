@@ -4,12 +4,6 @@
 <h1>Make a reservation</h1>
 <p><a href="{{ url_for('reservations.my_reservations') }}">My reservations</a></p>
 
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-        <p class="{{ category }}" role="status">{{ message }}</p>
-    {% endfor %}
-{% endwith %}
-
 {% if listings %}
     <form method="get" action="{{ url_for('reservations.new_reservation') }}">
         <label for="listing">Select a listing:</label>

@@ -3,7 +3,6 @@
 {% block content %}
 {# One form for "publish" (listing is None) and "edit" (listing is given) #}
 <h1>{% if listing %}Edit listing: {{ listing.item_name }}{% else %}Publish a listing{% endif %}</h1>
-{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
 
 {% if listing %}
 <p>Original price: {{ listing.original_price }} TL · Already reserved: {{ reserved }}
