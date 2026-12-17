@@ -2,7 +2,6 @@
 
 {% block content %}
 <h1>{% if business %}Edit '{{ business.name }}'{% else %}Add a business{% endif %}</h1>
-{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
 
 {# Values are kept after an error, so the owner does not type everything again. #}
 <form method="post">

@@ -2,7 +2,6 @@
 
 {% block content %}
 <h1>Pickup slots of '{{ business.name }}'</h1>
-{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
 <p>
     <a href="{{ url_for('slots.new_slot', business_id=business.business_id) }}">+ Add a new slot</a> ·
     <a href="{{ url_for('businesses.owner_list') }}">Back to my businesses</a>

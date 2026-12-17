@@ -1,41 +1,82 @@
+{% import "_macros.html" as ui %}
+{% set endpoint = request.endpoint or "" %}
+{% set role = session.get('role') %}
+{% macro navlink(href, label, icon, active=false, extra="") -%}
+<a href="{{ href }}"{% if extra %} class="{{ extra }}"{% endif %}{% if active %} aria-current="page"{% endif %}>{{ ui.icon(icon) }}<span>{{ label }}</span></a>
+{%- endmacro %}
 <!DOCTYPE html>
 <html lang="en">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>ByteBites</title>
+  <title>{% block title %}ByteBites{% endblock %}</title>
+  <link rel="icon" href="{{ url_for('static', filename='favicon.svg') }}" type="image/svg+xml">
   <link rel="stylesheet" href="{{ url_for('static', filename='styles.css') }}">
+  <script src="{{ url_for('static', filename='app.js') }}" defer></script>
 </head>
-<body>
-  <nav>
-    <a href="{{ url_for('index') }}">ByteBites</a>
-    <a href="/listings">Listings</a>
-    <a href="/listings/expiring">Expiring</a>
-    <a href="{{ url_for('reviews.ratings_report') }}">Ratings report</a>
-    {% if session.get('role') == 'customer' %}
-      <a href="{{ url_for('reservations.my_reservations') }}">My reservations</a>
-      <a href="{{ url_for('favorites.list_favorites') }}">My favorites</a>
-      <a href="{{ url_for('reviews.my_reviews') }}">My reviews</a>
-    {% elif session.get('role') == 'owner' %}
-      <a href="{{ url_for('businesses.owner_list') }}">My businesses</a>
-      <a href="{{ url_for('items.list_items') }}">Items</a>
-      <a href="{{ url_for('owner_listings.list_listings') }}">My listings</a>
-      <a href="/owner/reservations">Reservations</a>
-      <a href="{{ url_for('reviews.owner_reviews') }}">Business reviews</a>
-    {% elif session.get('role') == 'admin' %}
-      <a href="{{ url_for('businesses.admin_pending') }}">Pending businesses</a>
-      <a href="{{ url_for('reviews.admin_reviews') }}">Review moderation</a>
+{# The endpoint becomes a class (page-auth-login), so styles.css can fit a single page. #}
+<body class="page-{{ endpoint|replace('.', '-') or 'error' }}">
+  <a class="skip" href="#content">Skip to content</a>
+  <header class="top">
+    <div class="wrap top-bar">
+      <a class="logo" href="{{ url_for('index') }}"><img src="{{ url_for('static', filename='favicon.svg') }}" alt="" width="32" height="32"><span>ByteBites</span></a>
+      {# On a phone this menu is a bar at the bottom; "wide-only" links are in the footer there. #}
+      <nav class="main-nav" aria-label="Main">
+        {% if role == 'owner' %}
+          {{ navlink(url_for('businesses.dashboard'), "Dashboard", "chart", endpoint == 'businesses.dashboard') }}
+          {{ navlink(url_for('businesses.owner_list'), "Businesses", "shop", endpoint in ('businesses.owner_list', 'businesses.new_business', 'businesses.edit_business') or endpoint.startswith('slots.')) }}
+          {{ navlink(url_for('items.list_items'), "Items", "list", endpoint.startswith('items.')) }}
+          {{ navlink(url_for('owner_listings.list_listings'), "Listings", "tag", endpoint.startswith('owner_listings.')) }}
+          {{ navlink(url_for('reviews.owner_reviews'), "Reviews", "star", endpoint == 'reviews.owner_reviews') }}
+        {% else %}
+          {{ navlink(url_for('listings.search'), "Discover", "search", endpoint == 'listings.search') }}
+          {{ navlink(url_for('listings.expiring'), "Last chance", "clock", endpoint == 'listings.expiring') }}
+          {{ navlink(url_for('reviews.ratings_report'), "Top rated", "star", endpoint == 'reviews.ratings_report', "wide-only" if role == 'customer') }}
+          {% if role == 'customer' %}
+            {{ navlink(url_for('reservations.my_reservations'), "Reservations", "bag", endpoint.startswith('reservations.')) }}
+            {{ navlink(url_for('favorites.list_favorites'), "Favorites", "heart", endpoint.startswith('favorites.')) }}
+            {{ navlink(url_for('reviews.my_reviews'), "My reviews", "list", endpoint == 'reviews.my_reviews') }}
+          {% elif role == 'admin' %}
+            {{ navlink(url_for('businesses.admin_pending'), "Approvals", "shop", endpoint == 'businesses.admin_pending') }}
+            {{ navlink(url_for('reviews.admin_reviews'), "Moderation", "list", endpoint == 'reviews.admin_reviews') }}
+          {% endif %}
+        {% endif %}
+      </nav>
+      <div class="account">
+        {% if session.get('user_id') %}
+          <span class="account-name">{{ session.get('name') }} ({{ role }})</span>
+          <a href="{{ url_for('auth.logout') }}">Log out</a>
+        {% else %}
+          <a class="button button-quiet" href="{{ url_for('auth.login') }}">Log in</a>
+        {% endif %}
+      </div>
+    </div>
+  </header>
+
+  <main id="content">
+    {# The only place that shows flash messages; pages must not print them again. #}
+    {% set flashes = get_flashed_messages(with_categories=true) %}
+    {% if flashes %}
+    <div class="wrap flashes" role="status">
+      {% for category, message in flashes %}
+      <p class="flash flash-{{ category }}">{{ message }}</p>
+      {% endfor %}
+    </div>
     {% endif %}
-    {% if session.get('user_id') %}
-      <span>{{ session.get('name') }} ({{ session.get('role') }})</span>
-      <a href="{{ url_for('auth.logout') }}">Logout</a>
-    {% else %}
-      <a href="{{ url_for('auth.login') }}">Login</a>
-    {% endif %}
-  </nav>
-  {% for message in get_flashed_messages() %}
-    <p class="flash">{{ message }}</p>
-  {% endfor %}
-  {% block content %}{% endblock %}
+    {% block page %}<div class="wrap page">{% block content %}{% endblock %}</div>{% endblock %}
+  </main>
+
+  <footer class="foot">
+    <div class="wrap">
+      <p><strong class="foot-logo">ByteBites</strong><br>Surplus food from Istanbul's bakeries, cafes, restaurants and markets.</p>
+      <nav aria-label="Footer">
+        <a href="{{ url_for('listings.search') }}">All deals</a>
+        <a href="{{ url_for('listings.expiring') }}">Last chance</a>
+        <a href="{{ url_for('reviews.ratings_report') }}">Top rated shops</a>
+        <a href="{{ url_for('static', filename='photo-credits.html') }}">Photo credits</a>
+      </nav>
+      <p class="foot-note">Photos show the type of food, not the exact portion you pick up.</p>
+    </div>
+  </footer>
 </body>
 </html>

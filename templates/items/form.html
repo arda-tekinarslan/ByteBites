@@ -2,7 +2,6 @@
 
 {% block content %}
 <h1>{% if item %}Edit '{{ item.name }}'{% else %}Add a food item{% endif %}</h1>
-{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
 
 {# POST: this form changes the database. Values are kept after an error. #}
 <form method="post">

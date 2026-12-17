@@ -2,7 +2,6 @@
 
 {% block content %}
 <h1>My businesses</h1>
-{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
 <p>
     <a href="{{ url_for('businesses.new_business') }}">+ Add a new business</a> ·
     <a href="{{ url_for('businesses.dashboard') }}">My dashboard</a>

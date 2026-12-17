@@ -2,7 +2,6 @@
 
 {% block content %}
 <h1>My listings</h1>
-{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
 <p>
     <a href="{{ url_for('owner_listings.new_listing') }}">+ Publish a new listing</a> ·
     <a href="{{ url_for('items.list_items') }}">My food items</a>

@@ -2,7 +2,6 @@
 
 {% block content %}
 <h1>{% if slot %}Edit slot{% else %}Add a slot{% endif %} – {{ business.name }}</h1>
-{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
 
 {# locked: the slot has active reservations, so only the capacity can change. #}
 {% if locked %}<p><em>This slot has active reservations: only the capacity can be changed.</em></p>{% endif %}
