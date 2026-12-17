@@ -4,6 +4,7 @@ GET       /owner/items                  the owner's catalog with allergens and a
 GET, POST /owner/items/new              add an item and its allergens in one transaction
 GET, POST /owner/items/<id>/edit        change an item and replace its allergens in one transaction
 POST      /owner/items/<id>/delete      DELETE if never reserved, otherwise soft delete (is_active = FALSE)
+POST      /owner/items/<id>/activate    undo of the soft delete (is_active = TRUE)
 """
 import pymysql
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
