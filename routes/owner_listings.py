@@ -11,7 +11,7 @@ import pymysql
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 from werkzeug.datastructures import MultiDict
 
-from auth import role_required
+from auth import check_csrf, role_required
 from db import get_connection
 
 bp = Blueprint("owner_listings", __name__)
@@ -117,6 +117,8 @@ def list_listings():
 @bp.route("/owner/listings/new", methods=["GET", "POST"])
 @role_required("owner")
 def new_listing():
+    if request.method == "POST":
+        check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -147,7 +149,7 @@ def new_listing():
                         """, (item_id, data["price"], data["quantity"], data["quantity"],
                               data["best_before"]))
                         connection.commit()
-                        flash("The listing was published.")
+                        flash("The listing was published.", "success")
                         return redirect(url_for("owner_listings.list_listings"))
                     except pymysql.err.OperationalError as e:
                         connection.rollback()
@@ -156,7 +158,7 @@ def new_listing():
                             raise  # not our trigger: do not hide the error
                         errors.append(message)
                 for message in errors:
-                    flash(message)
+                    flash(message, "error")
                 form = request.form
             else:
                 # "Publish" link on the items page pre-selects the item: ?item_id=57
@@ -169,13 +171,15 @@ def new_listing():
 @bp.route("/owner/listings/<int:listing_id>/edit", methods=["GET", "POST"])
 @role_required("owner")
 def edit_listing(listing_id):
+    if request.method == "POST":
+        check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
             # On POST the row is locked (FOR UPDATE) for the whole check + update
             listing = own_listing_or_404(cursor, listing_id, lock=request.method == "POST")
             if listing["status"] != "active":
-                flash("A cancelled listing cannot be edited.")
+                flash("A cancelled listing cannot be edited.", "error")
                 return redirect(url_for("owner_listings.list_listings"))
             reserved = listing["quantity_total"] - listing["quantity_available"]
 
@@ -211,7 +215,7 @@ def edit_listing(listing_id):
                     """, (data["quantity"], data["quantity"], data["price"],
                           data["best_before"], listing_id))
                     connection.commit()  # also releases the FOR UPDATE lock
-                    flash("The listing was updated.")
+                    flash("The listing was updated.", "success")
                     return redirect(url_for("owner_listings.list_listings"))
                 except pymysql.err.OperationalError as e:
                     connection.rollback()
@@ -220,7 +224,7 @@ def edit_listing(listing_id):
                         raise
                     errors.append(message)
             for message in errors:
-                flash(message)
+                flash(message, "error")
     finally:
         connection.close()
     return render_template("owner_listings/form.html", form=request.form,
@@ -230,6 +234,7 @@ def edit_listing(listing_id):
 @bp.route("/owner/listings/<int:listing_id>/cancel", methods=["POST"])
 @role_required("owner")
 def cancel_listing(listing_id):
+    check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -242,8 +247,10 @@ def cancel_listing(listing_id):
                 WHERE listing_id = %s AND status = 'active'
             """, (listing_id,))
             connection.commit()
-            flash("The listing was cancelled." if cursor.rowcount
-                  else "The listing was already cancelled.")
+            if cursor.rowcount:
+                flash("The listing was cancelled.", "success")
+            else:
+                flash("The listing was already cancelled.")
     finally:
         connection.close()
     return redirect(url_for("owner_listings.list_listings"))

@@ -11,6 +11,7 @@
 
 {# POST: this form changes the database. Values are kept after an error. #}
 <form class="form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {% if not listing %}
   {# The item cannot be changed later: a listing always belongs to one item #}
   <label>Item

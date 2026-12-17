@@ -6,6 +6,7 @@
 
 {# POST: this form changes the database. Values are kept after an error. #}
 <form class="form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   {# Only for a new item of an owner with several businesses (owner -> business is 1:N) #}
   {% if not item and businesses|length > 1 %}
   <label>Business
