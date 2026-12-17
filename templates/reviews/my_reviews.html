@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>My reviews</h1>
+{% for item in reservations %}
+  <section>
+    <h2>{{ item.business_name }} · Reservation #{{ item.reservation_id }}</h2>
+    <p>Picked up {{ item.picked_up_at }}</p>
+    {% if item.review_status == 'removed' %}
+      <p>Your review was removed by a moderator.</p>
+    {% elif item.review_id %}
+      <p>{{ item.rating }} / 5</p>
+      {% if item.comment %}<p>{{ item.comment }}</p>{% endif %}
+      {% if item.owner_reply %}<p><strong>Business reply</strong> {{ item.owner_reply }}</p>{% endif %}
+    {% else %}
+      <form method="post" action="{{ url_for('reviews.create_review', reservation_id=item.reservation_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <p><label>Rating
+          <select name="rating" required>
+            <option value="">Select a rating</option>
+            {% for value in range(1, 6) %}<option value="{{ value }}">{{ value }} / 5</option>{% endfor %}
+          </select>
+        </label></p>
+        <p><label>Comment (optional)<br><textarea name="comment" maxlength="2000" rows="3"></textarea></label></p>
+        <button type="submit">Submit review</button>
+      </form>
+    {% endif %}
+  </section>
+{% else %}
+  <p>Reviews are available after you pick up a reservation.</p>
+{% endfor %}
+{% endblock %}

@@ -1,0 +1,22 @@
+{% extends "base.html" %}
+
+{% block content %}
+<h1>Businesses with above-average ratings</h1>
+<p>Compared with the average rating of rated, public businesses.</p>
+{% if ratings %}
+  <table>
+    <thead><tr><th>Business</th><th>Rating</th><th>Reviews</th></tr></thead>
+    <tbody>
+      {% for business in ratings %}
+        <tr>
+          <td><a href="{{ url_for('reviews.business_reviews', business_id=business.business_id) }}">{{ business.name }}</a></td>
+          <td>{{ business.avg_rating }} / 5</td>
+          <td>{{ business.review_count }}</td>
+        </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+{% else %}
+  <p>No businesses meet the threshold yet.</p>
+{% endif %}
+{% endblock %}
