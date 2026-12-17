@@ -272,3 +272,21 @@ def delete_item(item_id):
     finally:
         connection.close()
     return redirect(url_for("items.list_items"))
+
+@bp.route("/owner/items/<int:item_id>/activate", methods=["POST"])
+@role_required("owner")
+def activate_item(item_id):
+    check_csrf()
+    connection = get_connection()
+    try:
+        with connection.cursor() as cursor:
+            item = own_item_or_404(cursor, item_id)
+            # Undo of the soft delete. Its listings that are still active and not
+            # expired are in search again (Q-01 checks is_active).
+            cursor.execute("UPDATE food_items SET is_active = TRUE WHERE item_id = %s",
+                           (item_id,))
+            connection.commit()
+            flash(f"'{item['name']}' is active again.", "success")
+    finally:
+        connection.close()
+    return redirect(url_for("items.list_items"))
