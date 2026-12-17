@@ -30,7 +30,16 @@
 
 {# The yellow price label: discount, new price, old price. #}
 {% macro price(l, size="") -%}
-<span class="price {{ size }}"><span class="price-off"><span aria-hidden="true">&minus;</span>{{ l.discount_pct }}%<span class="sr"> off,</span></span><span class="price-now"><strong>{{ l.discounted_price }}&nbsp;TL</strong> <s><span class="sr">instead of </span>{{ l.original_price }}</s></span></span>
+<span class="price {{ size }}">{% if l.discount_pct is defined %}<span class="price-off"><span aria-hidden="true">&minus;</span>{{ l.discount_pct }}%<span class="sr"> off,</span></span>{% endif %}<span class="price-now"><strong>{{ l.discounted_price }}&nbsp;TL</strong>{% if l.original_price is defined %} <s><span class="sr">instead of </span>{{ l.original_price }}</s>{% endif %}</span></span>
+{%- endmacro %}
+
+{# "Thu 17 Dec, 18:00 to 19:00" #}
+{% macro when(start, end) -%}
+{{ start.strftime("%a %d %b") }}, {{ start.strftime("%H:%M") }} to {{ end.strftime("%H:%M") }}
+{%- endmacro %}
+
+{% macro rating(value, count=none) -%}
+<span class="rating">{{ icon("star") }}{{ value }} / 5</span>{% if count is not none %} ({{ count }} review{{ "" if count == 1 else "s" }}){% endif %}
 {%- endmacro %}
 
 {# First pickup slot. pickup_in_days comes from SQL (DATEDIFF): 0 today, 1 tomorrow. #}
@@ -50,15 +59,21 @@
 {%- else %}<p class="deal-allergens">No listed allergens</p>{% endif %}
 {%- endmacro %}
 
-{# One offer. Owners and admins cannot reserve, so they see no button. #}
+{# One offer. Q-01 rows have the pickup time and the allergens; Q-11 rows (last chance)
+   have minutes_left instead. Owners and admins cannot reserve, so they see no button. #}
 {% macro deal(l, level="h3") -%}
 <article class="deal">
   <div class="deal-photo">{{ photo(l.item, l.category) }}{{ price(l) }}</div>
   <{{ level }} class="deal-name">{{ l.item }}</{{ level }}>
   <p class="deal-shop">{{ l.business }}, {{ l.district }}</p>
+  {% if l.minutes_left is defined %}
+  <p class="deal-meta"><strong class="low">Ends in {{ l.minutes_left }} min</strong> <span>{{ stock(l) }}</span></p>
+  <p class="deal-allergens">Best before {{ l.best_before.strftime("%H:%M") }}</p>
+  {% else %}
   <p class="deal-meta"><span>{{ icon("clock") }}<span class="sr">Pickup </span>{{ pickup(l) }}</span>
     <span>{{ stock(l) }}</span></p>
   {{ allergens(l) }}
+  {% endif %}
   {% if session.get('role') not in ('owner', 'admin') %}
   <a class="button button-quiet" href="{{ url_for('reservations.new_reservation', listing_id=l.listing_id) }}">Reserve<span class="sr"> {{ l.item }} from {{ l.business }}</span></a>
   {% endif %}
