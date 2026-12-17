@@ -1,37 +1,40 @@
 {% extends "base.html" %}
+{% block title %}{% if listing %}Edit listing{% else %}Publish a listing{% endif %} | ByteBites{% endblock %}
 
 {% block content %}
 {# One form for "publish" (listing is None) and "edit" (listing is given) #}
 <h1>{% if listing %}Edit listing: {{ listing.item_name }}{% else %}Publish a listing{% endif %}</h1>
 
 {% if listing %}
-<p>Original price: {{ listing.original_price }} TL · Already reserved: {{ reserved }}
-    (the quantity cannot go below this)</p>
+<p class="lead">Original price {{ listing.original_price }} TL. {{ reserved }} already reserved, so the quantity cannot go below this.</p>
 {% endif %}
 
 {# POST: this form changes the database. Values are kept after an error. #}
-<form method="post">
-    {% if not listing %}
-    {# The item cannot be changed later: a listing always belongs to one item #}
-    <label>Item
-        <select name="item_id" required>
-            <option value="">Choose…</option>
-            {% for i in items %}
-            <option value="{{ i.item_id }}" {% if form.get('item_id')==i.item_id|string %}selected{% endif %}>
-                {{ i.name }} ({{ i.business }}, {{ i.original_price }} TL)</option>
-            {% endfor %}
-        </select>
-    </label>
-    {% endif %}
+<form class="form" method="post">
+  {% if not listing %}
+  {# The item cannot be changed later: a listing always belongs to one item #}
+  <label>Item
+    <select name="item_id" required>
+      <option value="">Choose…</option>
+      {% for i in items %}
+      <option value="{{ i.item_id }}" {% if form.get('item_id')==i.item_id|string %}selected{% endif %}>{{ i.name }} ({{ i.business }}, {{ i.original_price }} TL)</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <div class="pair">
     <label>Discounted price (TL) <input type="number" name="discounted_price" min="0.01" max="999999.99"
-            step="0.01" required value="{{ form.get('discounted_price', '') }}"></label>
+           step="0.01" required value="{{ form.get('discounted_price', '') }}"></label>
     <label>Quantity <input type="number" name="quantity_total" min="{{ reserved or 1 }}" max="999" step="1"
-            required value="{{ form.get('quantity_total', '') }}"></label>
-    {# datetime-local sends "2026-12-11T21:30"; the route parses it with strptime #}
-    <label>Best before <input type="datetime-local" name="best_before" required
-            value="{{ form.get('best_before', '') }}"></label>
+           required value="{{ form.get('quantity_total', '') }}"></label>
+  </div>
+  {# datetime-local sends "2026-12-11T21:30"; the route parses it with strptime #}
+  <label>Best before <input type="datetime-local" name="best_before" required
+         value="{{ form.get('best_before', '') }}"></label>
 
+  <div class="links">
     <button type="submit">{% if listing %}Save{% else %}Publish{% endif %}</button>
     <a href="{{ url_for('owner_listings.list_listings') }}">Back</a>
+  </div>
 </form>
 {% endblock %}

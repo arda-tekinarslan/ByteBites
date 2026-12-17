@@ -1,18 +1,23 @@
 {% extends "base.html" %}
+{% block title %}{% if slot %}Edit slot{% else %}Add a slot{% endif %} | ByteBites{% endblock %}
 
 {% block content %}
-<h1>{% if slot %}Edit slot{% else %}Add a slot{% endif %} – {{ business.name }}</h1>
+<h1>{% if slot %}Edit slot{% else %}Add a slot{% endif %}: {{ business.name }}</h1>
 
 {# locked: the slot has active reservations, so only the capacity can change. #}
-{% if locked %}<p><em>This slot has active reservations: only the capacity can be changed.</em></p>{% endif %}
+{% if locked %}<p class="lead">This slot has active reservations: only the capacity can be changed.</p>{% endif %}
 
-<form method="post">
-    <label>Date <input type="date" name="date" required value="{{ form.get('date', '') }}" {% if locked %}readonly{% endif %}></label>
+<form class="form" method="post">
+  <label>Date <input type="date" name="date" required value="{{ form.get('date', '') }}" {% if locked %}readonly{% endif %}></label>
+  <div class="pair">
     <label>Start <input type="time" name="start" required value="{{ form.get('start', '') }}" {% if locked %}readonly{% endif %}></label>
     <label>End <input type="time" name="end" required value="{{ form.get('end', '') }}" {% if locked %}readonly{% endif %}></label>
-    <label>Capacity (1-200) <input type="number" name="capacity" min="1" max="200" required value="{{ form.get('capacity', '') }}"></label>
+  </div>
+  <label>Capacity (1-200) <input type="number" name="capacity" min="1" max="200" required value="{{ form.get('capacity', '') }}"></label>
 
+  <div class="links">
     <button type="submit">Save</button>
     <a href="{{ url_for('slots.list_slots', business_id=business.business_id) }}">Cancel</a>
+  </div>
 </form>
 {% endblock %}

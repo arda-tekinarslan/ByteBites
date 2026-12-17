@@ -1,35 +1,42 @@
 {% extends "base.html" %}
+{% block title %}{% if business %}Edit {{ business.name }}{% else %}Add a business{% endif %} | ByteBites{% endblock %}
 
 {% block content %}
 <h1>{% if business %}Edit '{{ business.name }}'{% else %}Add a business{% endif %}</h1>
 
 {# Values are kept after an error, so the owner does not type everything again. #}
-<form method="post">
-    <label>Name <input type="text" name="name" maxlength="120" required value="{{ form.get('name', '') }}"></label>
+<form class="form" method="post">
+  <label>Name <input type="text" name="name" maxlength="120" required value="{{ form.get('name', '') }}"></label>
+  <div class="pair">
     <label>Type
-        <select name="business_type" required>
-            <option value="">Choose…</option>
-            {% for t in business_types %}
-            <option value="{{ t }}" {% if form.get('business_type') == t %}selected{% endif %}>{{ t }}</option>
-            {% endfor %}
-        </select>
+      <select name="business_type" required>
+        <option value="">Choose…</option>
+        {% for t in business_types %}
+        <option value="{{ t }}" {% if form.get('business_type') == t %}selected{% endif %}>{{ t|capitalize }}</option>
+        {% endfor %}
+      </select>
     </label>
     <label>District
-        <select name="district" required>
-            <option value="">Choose…</option>
-            {% for d in districts %}
-            <option value="{{ d }}" {% if form.get('district') == d %}selected{% endif %}>{{ d }}</option>
-            {% endfor %}
-        </select>
+      <select name="district" required>
+        <option value="">Choose…</option>
+        {% for d in districts %}
+        <option value="{{ d }}" {% if form.get('district') == d %}selected{% endif %}>{{ d }}</option>
+        {% endfor %}
+      </select>
     </label>
-    <label>Address <input type="text" name="address" maxlength="255" required value="{{ form.get('address', '') }}"></label>
-    <label>Phone <input type="text" name="phone" minlength="10" maxlength="20" required value="{{ form.get('phone', '') }}"></label>
-    <label>E-mail (optional) <input type="email" name="email" maxlength="255" value="{{ form.get('email', '') }}"></label>
+  </div>
+  <label>Address <input type="text" name="address" maxlength="255" required value="{{ form.get('address', '') }}"></label>
+  <label>Phone <input type="text" name="phone" minlength="10" maxlength="20" required value="{{ form.get('phone', '') }}"></label>
+  <label>E-mail (optional) <input type="email" name="email" maxlength="255" value="{{ form.get('email', '') }}"></label>
+  <div class="pair">
     <label>Opening time <input type="time" name="opening_time" required value="{{ form.get('opening_time', '') }}"></label>
     <label>Closing time <input type="time" name="closing_time" required value="{{ form.get('closing_time', '') }}"></label>
-    <label>Description <textarea name="description">{{ form.get('description', '') }}</textarea></label>
+  </div>
+  <label>Description (optional) <textarea name="description">{{ form.get('description', '') }}</textarea></label>
 
+  <div class="links">
     <button type="submit">Save</button>
     <a href="{{ url_for('businesses.owner_list') }}">Cancel</a>
+  </div>
 </form>
 {% endblock %}

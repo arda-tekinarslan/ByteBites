@@ -1,53 +1,54 @@
 {% extends "base.html" %}
+{% block title %}{% if item %}Edit {{ item.name }}{% else %}Add a food item{% endif %} | ByteBites{% endblock %}
 
 {% block content %}
 <h1>{% if item %}Edit '{{ item.name }}'{% else %}Add a food item{% endif %}</h1>
 
 {# POST: this form changes the database. Values are kept after an error. #}
-<form method="post">
-    {# Only for a new item of an owner with several businesses (owner -> business is 1:N) #}
-    {% if not item and businesses|length > 1 %}
-    <label>Business
-        <select name="business_id" required>
-            <option value="">Choose…</option>
-            {% for b in businesses %}
-            <option value="{{ b.business_id }}" {% if form.get('business_id')==b.business_id|string %}selected{% endif %}>{{ b.name }}</option>
-            {% endfor %}
-        </select>
-    </label>
-    {% endif %}
-    <label>Name <input type="text" name="name" maxlength="120" required value="{{ form.get('name', '') }}"></label>
-    <label>Category
-        <select name="category_id" required>
-            <option value="">Choose…</option>
-            {% for c in categories %}
-            <option value="{{ c.category_id }}" {% if form.get('category_id')==c.category_id|string %}selected{% endif
-                %}>{{ c.name }}</option>
-            {% endfor %}
-        </select>
-    </label>
-    <label>Original price (TL) <input type="number" name="original_price" min="0.01" max="999999.99" step="0.01"
-            required value="{{ form.get('original_price', '') }}"></label>
-    <label>Description <textarea name="description">{{ form.get('description', '') }}</textarea></label>
+<form class="form" method="post">
+  {# Only for a new item of an owner with several businesses (owner -> business is 1:N) #}
+  {% if not item and businesses|length > 1 %}
+  <label>Business
+    <select name="business_id" required>
+      <option value="">Choose…</option>
+      {% for b in businesses %}
+      <option value="{{ b.business_id }}" {% if form.get('business_id')==b.business_id|string %}selected{% endif %}>{{ b.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  {% endif %}
+  <label>Name <input type="text" name="name" maxlength="120" required value="{{ form.get('name', '') }}"></label>
+  <label>Category
+    <select name="category_id" required>
+      <option value="">Choose…</option>
+      {% for c in categories %}
+      <option value="{{ c.category_id }}" {% if form.get('category_id')==c.category_id|string %}selected{% endif %}>{{ c.name }}</option>
+      {% endfor %}
+    </select>
+  </label>
+  <label>Original price (TL) <input type="number" name="original_price" min="0.01" max="999999.99" step="0.01"
+         required value="{{ form.get('original_price', '') }}"></label>
+  <label>Description (optional) <textarea name="description">{{ form.get('description', '') }}</textarea></label>
 
-    <fieldset>
-        <legend>Allergens</legend>
-        {% for a in allergens %}
-        <label><input type="checkbox" name="allergen" value="{{ a.allergen_id }}" {% if a.allergen_id|string in
-                form.getlist('allergen') %}checked{% endif %}> {{ a.name }}</label>
-        {% endfor %}
-        {# Radio buttons with no default: the owner must choose, so an item never
-           becomes "unknown" by accident. 'required' is checked again on the server. #}
-        <p>Allergen information:</p>
-        <label><input type="radio" name="allergens_known" value="yes" required
-            {% if form.get('allergens_known') == 'yes' %}checked{% endif %}>
-            Complete: the ticked allergens are all it contains (or it has none)</label>
-        <label><input type="radio" name="allergens_known" value="no"
-            {% if form.get('allergens_known') == 'no' %}checked{% endif %}>
-            Not complete / not known yet</label>
-    </fieldset>
+  <fieldset>
+    <legend>Allergens</legend>
+    {% for a in allergens %}
+    <label><input type="checkbox" name="allergen" value="{{ a.allergen_id }}" {% if a.allergen_id|string in form.getlist('allergen') %}checked{% endif %}> {{ a.name|capitalize }}</label>
+    {% endfor %}
+    {# Radio buttons with no default: the owner must choose, so an item never
+       becomes "unknown" by accident. 'required' is checked again on the server. #}
+    <p>Allergen information:</p>
+    <label><input type="radio" name="allergens_known" value="yes" required
+      {% if form.get('allergens_known') == 'yes' %}checked{% endif %}>
+      Complete: the ticked allergens are all it contains (or it has none)</label>
+    <label><input type="radio" name="allergens_known" value="no"
+      {% if form.get('allergens_known') == 'no' %}checked{% endif %}>
+      Not complete / not known yet</label>
+  </fieldset>
 
+  <div class="links">
     <button type="submit">Save</button>
     <a href="{{ url_for('items.list_items') }}">Cancel</a>
+  </div>
 </form>
 {% endblock %}
