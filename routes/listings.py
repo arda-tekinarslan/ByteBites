@@ -194,8 +194,15 @@ def expiring():
     # really be reserved. No user input, so the query has no parameters.
     sql = """
         SELECT l.listing_id, f.name AS item, b.name AS business, b.district,
-               l.discounted_price, l.quantity_available, l.best_before,
-               TIMESTAMPDIFF(MINUTE, NOW(), l.best_before) AS minutes_left
+               f.original_price, l.discounted_price,
+               ROUND(100 * (1 - l.discounted_price / f.original_price)) AS discount_pct,
+               l.quantity_available, l.best_before,
+               TIMESTAMPDIFF(MINUTE, NOW(), l.best_before) AS minutes_left,
+               f.allergens_known,
+               (SELECT GROUP_CONCAT(a.name ORDER BY a.name SEPARATOR ', ')
+                FROM food_item_allergens fa
+                JOIN allergens a ON a.allergen_id = fa.allergen_id
+                WHERE fa.item_id = f.item_id) AS allergens
         FROM listings l
         JOIN food_items f ON f.item_id = l.item_id
         JOIN businesses b ON b.business_id = f.business_id
