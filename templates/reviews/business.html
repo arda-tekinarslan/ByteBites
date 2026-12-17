@@ -1,15 +1,22 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Reviews for {{ business.name }} | ByteBites{% endblock %}
 
 {% block content %}
-<h1>Reviews for {{ business.name }}</h1>
-{% for review in reviews %}
-  <article>
-    <h2>{{ review.customer_name }} · {{ review.rating }} / 5</h2>
-    <p>{{ review.created_at }}</p>
+<div class="narrow">
+  <div class="head">
+    <h1>Reviews for {{ business.name }}</h1>
+    <a href="{{ url_for('businesses.profile', business_id=business.business_id) }}">Shop profile</a>
+  </div>
+  {% for review in reviews %}
+  <article class="review">
+    <div class="links"><h2>{{ review.customer_name }}</h2> {{ ui.rating(review.rating) }}</div>
+    <p class="sub">{{ review.created_at.strftime("%d %b %Y") }}</p>
     {% if review.comment %}<p>{{ review.comment }}</p>{% endif %}
-    {% if review.owner_reply %}<p><strong>Business reply</strong> {{ review.owner_reply }}</p>{% endif %}
+    {% if review.owner_reply %}<p class="reply"><strong>Reply from the shop</strong><br>{{ review.owner_reply }}</p>{% endif %}
   </article>
-{% else %}
-  <p>No reviews yet.</p>
-{% endfor %}
+  {% else %}
+  <div class="empty"><h2>No reviews yet.</h2><p>Customers can write one after they pick up a reservation.</p></div>
+  {% endfor %}
+</div>
 {% endblock %}
