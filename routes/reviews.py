@@ -47,7 +47,7 @@ def my_reviews():
             ORDER BY r.picked_up_at DESC, r.reservation_id DESC
         """, (session["user_id"],))
         reservations = cursor.fetchall()
-    return render_template("reviews/mine.html", reservations=reservations)
+    return render_template("reviews/my_reviews.html", reservations=reservations)
 
 
 @bp.post("/my/reservations/<int:reservation_id>/review")
