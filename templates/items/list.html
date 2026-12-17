@@ -35,6 +35,11 @@
           {# confirm() only prevents accidental clicks; the real checks are on the server #}
           <button type="submit">Delete</button>
         </form>
+        {% else %}
+        <form method="post" action="{{ url_for('items.activate_item', item_id=i.item_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Activate</button>
+        </form>
         {% endif %}
       </div></td>
     </tr>
