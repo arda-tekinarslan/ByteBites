@@ -17,6 +17,7 @@ def create_app():
     from routes.businesses import bp as businesses_bp
     from routes.favorites import bp as favorites_bp
     from routes.items import bp as items_bp
+    from routes.listings import SORTS, listings_sql
     from routes.listings import bp as listings_bp
     from routes.owner_listings import bp as owner_listings_bp
     from routes.reservations import bp as reservations_bp
@@ -39,10 +40,17 @@ def create_app():
     def index():
         connection = get_connection()
         with connection.cursor() as cursor:
-            cursor.execute("SELECT VERSION() AS version")
-            row = cursor.fetchone()
+            # Q-01 without filters: the nine biggest discounts. The first is the hero.
+            cursor.execute(listings_sql(SORTS["discount"]), [9, 0])  # LIMIT, OFFSET
+            deals = cursor.fetchall()
+            cursor.execute("SELECT DISTINCT district FROM businesses"
+                           " WHERE approval_status = 'approved' ORDER BY district")
+            districts = [row["district"] for row in cursor.fetchall()]
+            cursor.execute("SELECT category_id, name FROM categories ORDER BY name")
+            categories = cursor.fetchall()
         connection.close()
-        return render_template("index.html", version=row["version"])
+        return render_template("index.html", deals=deals, districts=districts,
+                               categories=categories)
 
     return app
 

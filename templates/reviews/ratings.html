@@ -1,22 +1,26 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Top rated shops | ByteBites{% endblock %}
 
 {% block content %}
-<h1>Businesses with above-average ratings</h1>
-<p>Compared with the average rating of rated, public businesses.</p>
-{% if ratings %}
-  <table>
+<div class="narrow">
+  <h1>Businesses with above-average ratings</h1>
+  <p class="lead">Compared with the average rating of rated, public businesses.</p>
+  {% if ratings %}
+  <table class="stack">
     <thead><tr><th>Business</th><th>Rating</th><th>Reviews</th></tr></thead>
     <tbody>
       {% for business in ratings %}
-        <tr>
-          <td><a href="{{ url_for('reviews.business_reviews', business_id=business.business_id) }}">{{ business.name }}</a></td>
-          <td>{{ business.avg_rating }} / 5</td>
-          <td>{{ business.review_count }}</td>
-        </tr>
+      <tr>
+        <td><a href="{{ url_for('businesses.profile', business_id=business.business_id) }}">{{ business.name }}</a></td>
+        <td data-label="Rating">{{ ui.rating(business.avg_rating) }}</td>
+        <td data-label="Reviews"><a href="{{ url_for('reviews.business_reviews', business_id=business.business_id) }}">{{ business.review_count }} review{{ "" if business.review_count == 1 else "s" }}</a></td>
+      </tr>
       {% endfor %}
     </tbody>
   </table>
-{% else %}
-  <p>No businesses meet the threshold yet.</p>
-{% endif %}
+  {% else %}
+  <div class="empty"><h2>No businesses meet the threshold yet.</h2><p>This list fills up when customers review their pickups.</p></div>
+  {% endif %}
+</div>
 {% endblock %}
