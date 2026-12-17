@@ -4,7 +4,7 @@
 
 {% block content %}
 <h1>Last-chance offers</h1>
-<p class="lead">Listings that expire within the next 2 hours and can still be picked up. Allergens are not shown here: if you have an allergy, ask the shop first.</p>
+<p class="lead">Listings that expire within the next 2 hours and can still be picked up.</p>
 
 {# minutes_left is computed in SQL with TIMESTAMPDIFF: a derived value, not stored. #}
 {% if listings %}

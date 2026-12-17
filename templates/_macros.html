@@ -59,8 +59,7 @@
 {%- else %}<p class="deal-allergens">No listed allergens</p>{% endif %}
 {%- endmacro %}
 
-{# One offer. Q-01 rows have the pickup time and the allergens; Q-11 rows (last chance)
-   have minutes_left instead. Owners and admins cannot reserve, so they see no button. #}
+{# One offer. Q-01 rows have the pickup time, Q-11 rows (last chance) minutes_left. Owners and admins cannot reserve, so they see no button. #}
 {% macro deal(l, level="h3") -%}
 <article class="deal">
   <div class="deal-photo">{{ photo(l.item, l.category) }}{{ price(l) }}</div>
@@ -68,12 +67,11 @@
   <p class="deal-shop">{{ l.business }}, {{ l.district }}</p>
   {% if l.minutes_left is defined %}
   <p class="deal-meta"><strong class="low">Ends in {{ l.minutes_left }} min</strong> <span>{{ stock(l) }}</span></p>
-  <p class="deal-allergens">Best before {{ l.best_before.strftime("%H:%M") }}</p>
   {% else %}
   <p class="deal-meta"><span>{{ icon("clock") }}<span class="sr">Pickup </span>{{ pickup(l) }}</span>
     <span>{{ stock(l) }}</span></p>
-  {{ allergens(l) }}
   {% endif %}
+  {{ allergens(l) }}
   {% if session.get('role') not in ('owner', 'admin') %}
   <a class="button button-quiet" href="{{ url_for('reservations.new_reservation', listing_id=l.listing_id) }}">Reserve<span class="sr"> {{ l.item }} from {{ l.business }}</span></a>
   {% endif %}
