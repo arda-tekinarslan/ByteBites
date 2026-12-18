@@ -1,38 +1,45 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}My favorites | ByteBites{% endblock %}
 
 {% block content %}
-<h1>My favorites</h1>
-{% if businesses %}
-  <form method="post" action="{{ url_for('favorites.add_favorite') }}">
+<div class="narrow">
+  <h1>My favorites</h1>
+  {% if businesses %}
+  <form class="row-form" method="post" action="{{ url_for('favorites.add_favorite') }}">
     <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-    <label>Business
+    <label class="field">Business
       <select name="business_id" required>
         <option value="">Select a business</option>
         {% for business in businesses %}
-          <option value="{{ business.business_id }}">{{ business.name }} · {{ business.district }}</option>
+        <option value="{{ business.business_id }}">{{ business.name }}, {{ business.district }}</option>
         {% endfor %}
       </select>
     </label>
     <button type="submit">Add to favorites</button>
   </form>
-{% endif %}
+  {% endif %}
 
-<ul>
-  {% for favorite in favorites %}
+  {% if favorites %}
+  <ul class="list">
+    {% for favorite in favorites %}
     <li>
-      {% if favorite.is_public %}
-        <a href="{{ url_for('reviews.business_reviews', business_id=favorite.business_id) }}">{{ favorite.name }}</a>
-      {% else %}
-        {{ favorite.name }} (currently unavailable)
-      {% endif %}
-      · {{ favorite.district }}
-      <form method="post" action="{{ url_for('favorites.remove_favorite', business_id=favorite.business_id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit" aria-label="Remove {{ favorite.name }} from favorites">Remove</button>
-      </form>
+      <div><strong>{{ favorite.name }}</strong><span class="sub">{{ favorite.district }}{% if not favorite.is_public %}, currently unavailable{% endif %}</span></div>
+      <div class="links">
+        {% if favorite.is_public %}
+        <a href="{{ url_for('businesses.profile', business_id=favorite.business_id) }}">Profile<span class="sr"> of {{ favorite.name }}</span></a>
+        <a href="{{ url_for('reviews.business_reviews', business_id=favorite.business_id) }}">Reviews<span class="sr"> of {{ favorite.name }}</span></a>
+        {% endif %}
+        <form method="post" action="{{ url_for('favorites.remove_favorite', business_id=favorite.business_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="button-quiet" aria-label="Remove {{ favorite.name }} from favorites">Remove</button>
+        </form>
+      </div>
     </li>
+    {% endfor %}
+  </ul>
   {% else %}
-    <li>You have no favorites yet.</li>
-  {% endfor %}
-</ul>
+  <div class="empty"><h2>You have no favorites yet.</h2><p>Choose a shop above, or use the button on its profile page.</p></div>
+  {% endif %}
+</div>
 {% endblock %}

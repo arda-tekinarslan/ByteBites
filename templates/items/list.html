@@ -1,52 +1,52 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}My food items | ByteBites{% endblock %}
 
 {% block content %}
-<h1>My food items</h1>
-{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
-<p><a href="{{ url_for('items.new_item') }}">+ Add a new item</a> ·
-    <a href="{{ url_for('owner_listings.list_listings') }}">My listings</a></p>
+<div class="head">
+  <h1>My food items</h1>
+  <a class="button" href="{{ url_for('items.new_item') }}">Add a food item</a>
+</div>
 
-<table>
-    <tr>
-        <th>Name</th>
-        <th>Business</th>
-        <th>Category</th>
-        <th>Original price</th>
-        <th>Allergens</th>
-        <th>Active listings</th>
-        <th>Status</th>
-        <th></th>
-    </tr>
+{% if items %}
+<table class="stack">
+  <thead><tr><th>Name</th><th>Category</th><th>Original price</th><th>Allergens</th><th>Active listings</th><th>Status</th><th><span class="sr">Actions</span></th></tr></thead>
+  <tbody>
     {% for i in items %}
     <tr>
-        <td>{{ i.name }}</td>
-        <td>{{ i.business }}</td>
-        <td>{{ i.category }}</td>
-        <td>{{ i.original_price }} TL</td>
-        {# list not complete (maybe with the allergens known so far) / complete: none / complete list #}
-        <td>{% if not i.allergens_known %}<em>incomplete</em>{% if i.allergens %} ({{ i.allergens }}){% endif %}{% else %}{{ i.allergens or 'none' }}{% endif %}</td>
-        <td>{{ i.active_listings }}</td>
-        <td>{{ 'active' if i.is_active else 'inactive' }}</td>
-        <td>
-            {# url_for builds /owner/items/<id>/edit; the route checks that the item is ours #}
-            <a href="{{ url_for('items.edit_item', item_id=i.item_id) }}">Edit</a>
-            {# an inactive (soft-deleted) item has no Delete button #}
-            {% if i.is_active %}
-            {# ?item_id=… pre-selects this item in the publish form #}
-            <a href="{{ url_for('owner_listings.new_listing', item_id=i.item_id) }}">Publish</a>
-            {# Delete changes data, so it is a POST form, never a GET link. #}
-            <form method="post" action="{{ url_for('items.delete_item', item_id=i.item_id) }}" style="display:inline"
-                onsubmit="return confirm('Delete this item?');">
-                {# confirm() only prevents accidental clicks; the real checks are on the server #}
-                <button type="submit">Delete</button>
-            </form>
-            {% endif %}
-        </td>
-    </tr>
-    {% else %}
-    <tr>
-        <td colspan="8">No items yet.</td>
+      <td>{{ i.name }}<span class="sub">{{ i.business }}</span></td>
+      <td data-label="Category">{{ i.category }}</td>
+      <td data-label="Original price" class="number">{{ i.original_price }} TL</td>
+      {# list not complete (maybe with the allergens known so far) / complete: none / complete list #}
+      <td data-label="Allergens"><span>{% if not i.allergens_known %}<span class="status status-wait">Incomplete</span>{% if i.allergens %} {{ i.allergens }}{% endif %}{% else %}{{ i.allergens or 'None' }}{% endif %}</span></td>
+      <td data-label="Active listings" class="number">{{ i.active_listings }}</td>
+      <td data-label="Status"><span>{{ ui.status('active' if i.is_active else 'inactive') }}</span></td>
+      <td class="actions"><div>
+        {# url_for builds /owner/items/<id>/edit; the route checks that the item is ours #}
+        <a href="{{ url_for('items.edit_item', item_id=i.item_id) }}">Edit</a>
+        {# an inactive (soft-deleted) item has no Delete button #}
+        {% if i.is_active %}
+        {# ?item_id=… pre-selects this item in the publish form #}
+        <a href="{{ url_for('owner_listings.new_listing', item_id=i.item_id) }}">Publish</a>
+        {# Delete changes data, so it is a POST form, never a GET link. #}
+        <form method="post" action="{{ url_for('items.delete_item', item_id=i.item_id) }}"
+              onsubmit="return confirm('Delete this item?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          {# confirm() only prevents accidental clicks; the real checks are on the server #}
+          <button type="submit">Delete</button>
+        </form>
+        {% else %}
+        <form method="post" action="{{ url_for('items.activate_item', item_id=i.item_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit">Activate</button>
+        </form>
+        {% endif %}
+      </div></td>
     </tr>
     {% endfor %}
+  </tbody>
 </table>
+{% else %}
+<div class="empty"><h2>No items yet.</h2><p>Add what your shop sells. You can then publish it as a listing.</p></div>
+{% endif %}
 {% endblock %}

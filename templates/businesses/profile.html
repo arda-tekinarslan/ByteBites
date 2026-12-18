@@ -1,20 +1,34 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ b.name }} | ByteBites{% endblock %}
 
 {% block content %}
-<h1>{{ b.name }}</h1>
-<p><em>{{ b.business_type }}</em> · {{ b.district }}</p>
-{% if b.description %}<p>{{ b.description }}</p>{% endif %}
+<div class="narrow">
+  <h1>{{ b.name }}</h1>
+  <p class="lead">{{ b.business_type|capitalize }} in {{ b.district }}</p>
+  <div class="links">
+    {% if b.avg_rating %}<span>{{ ui.rating(b.avg_rating, b.review_count) }}</span>
+    <a href="{{ url_for('reviews.business_reviews', business_id=b.business_id) }}">Read reviews</a>
+    {% else %}<span>No reviews yet</span>{% endif %}
+    {% if session.get('role') == 'customer' %}
+    {# The same form as on My favorites; adding a shop twice changes nothing. #}
+    <form method="post" action="{{ url_for('favorites.add_favorite') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="business_id" value="{{ b.business_id }}">
+      <button type="submit" class="button-quiet">{{ ui.icon("heart") }} Add to favorites</button>
+    </form>
+    {% endif %}
+  </div>
+  {% if b.description %}<p class="about">{{ b.description }}</p>{% endif %}
 
-<table>
-    <tr><th>Address</th><td>{{ b.address }}</td></tr>
-    <tr><th>Phone</th><td>{{ b.phone }}</td></tr>
-    {% if b.email %}<tr><th>E-mail</th><td>{{ b.email }}</td></tr>{% endif %}
+  <dl>
+    <dt>Address</dt><dd>{{ b.address }}</dd>
     {# MySQL TIME comes as "9:30:00"; [:-3] drops the seconds. #}
-    <tr><th>Opening hours</th><td>{{ (b.opening_time|string)[:-3] }} – {{ (b.closing_time|string)[:-3] }}</td></tr>
-    <tr><th>Active listings</th><td>{{ b.active_listings }}</td></tr>
-    <tr>
-        <th>Rating</th>
-        <td>{% if b.avg_rating %}{{ b.avg_rating }} / 5 ({{ b.review_count }} reviews){% else %}No reviews yet{% endif %}</td>
-    </tr>
-</table>
+    <dt>Opening hours</dt><dd>{{ (b.opening_time|string)[:-3] }} to {{ (b.closing_time|string)[:-3] }}</dd>
+    <dt>Phone</dt><dd>{{ b.phone }}</dd>
+    {% if b.email %}<dt>E-mail</dt><dd>{{ b.email }}</dd>{% endif %}
+    <dt>Active listings</dt><dd>{{ b.active_listings }}</dd>
+  </dl>
+  <a class="button" href="{{ url_for('listings.search', district=b.district) }}">See deals in {{ b.district }}</a>
+</div>
 {% endblock %}

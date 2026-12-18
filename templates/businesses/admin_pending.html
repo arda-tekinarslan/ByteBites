@@ -1,41 +1,34 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Businesses waiting for approval | ByteBites{% endblock %}
 
 {% block content %}
 <h1>Businesses waiting for approval</h1>
-{% for m in get_flashed_messages() %}<p><strong>{{ m }}</strong></p>{% endfor %}
 
-<table>
-    <tr>
-        <th>Business</th>
-        <th>Type</th>
-        <th>District / address</th>
-        <th>Phone</th>
-        <th>Owner</th>
-        <th>Registered</th>
-        <th></th>
-    </tr>
+{% if businesses %}
+<table class="stack">
+  <thead><tr><th>Business</th><th>Address and phone</th><th>Owner</th><th>Registered</th><th>Decision</th></tr></thead>
+  <tbody>
     {% for b in businesses %}
     <tr>
-        <td>{{ b.name }}</td>
-        <td>{{ b.business_type }}</td>
-        <td>{{ b.district }}<br>{{ b.address }}</td>
-        <td>{{ b.phone }}</td>
-        <td>{{ b.owner_name }}<br>{{ b.owner_email }}</td>
-        <td>{{ b.created_at }}</td>
-        <td>
-            <form method="post" action="{{ url_for('businesses.approve_business', business_id=b.business_id) }}">
-                <button type="submit">Approve</button>
-            </form>
-            <form method="post" action="{{ url_for('businesses.reject_business', business_id=b.business_id) }}">
-                <input type="text" name="rejection_reason" maxlength="255" required placeholder="Reason">
-                <button type="submit">Reject</button>
-            </form>
-        </td>
-    </tr>
-    {% else %}
-    <tr>
-        <td colspan="7">No businesses are waiting.</td>
+      <td>{{ b.name }}<span class="sub">{{ b.business_type|capitalize }}</span></td>
+      <td data-label="Address"><span>{{ b.district }}<span class="sub">{{ b.address }}</span><span class="sub number">{{ b.phone }}</span></span></td>
+      <td data-label="Owner"><span>{{ b.owner_name }}<span class="sub">{{ b.owner_email }}</span></span></td>
+      <td data-label="Registered" class="number">{{ b.created_at.strftime('%d %b %Y') }}</td>
+      <td class="actions decision"><div>
+        <form method="post" action="{{ url_for('businesses.approve_business', business_id=b.business_id) }}">
+          <button type="submit" aria-label="Approve {{ b.name }}">Approve</button>
+        </form>
+        <form class="reject" method="post" action="{{ url_for('businesses.reject_business', business_id=b.business_id) }}">
+          <input type="text" name="rejection_reason" maxlength="255" required placeholder="Reason" aria-label="Reason for rejecting {{ b.name }}">
+          <button type="submit" aria-label="Reject {{ b.name }}">Reject</button>
+        </form>
+      </div></td>
     </tr>
     {% endfor %}
+  </tbody>
 </table>
+{% else %}
+<div class="empty"><h2>No businesses are waiting.</h2><p>New registrations appear here.</p></div>
+{% endif %}
 {% endblock %}

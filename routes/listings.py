@@ -29,6 +29,70 @@ SORTS = {
 }
 
 
+# When can a listing be picked up? The business has an open future slot with free
+# capacity that ends before the food expires (remaining comes from the view).
+# Q-01 uses this text twice: in EXISTS (is there such a slot?) and to read the first
+# one for the card, so the time on a card always follows the same rules as the search.
+BOOKABLE_SLOT = """s.status = 'open'
+                        AND s.start_time > NOW()
+                        AND s.end_time <= l.best_before
+                        AND s.remaining > 0"""
+
+
+def listings_sql(order_by, extra_where="", slot_window=""):
+    """Q-01 as text. Used by GET /listings and by the deals on the home page (app.py).
+
+    The f-string only inserts SQL text written in our code (order_by, extra_where,
+    slot_window); all user values are still %s parameters of the caller.
+    The CTE "page" finds the rows of one page. The outer SELECT then adds what the card
+    shows, for these rows only: the first bookable slot (LATERAL = a subquery that may
+    use the columns of the row on its left) and the allergen names.
+    """
+    return f"""
+        WITH page AS (
+        SELECT l.listing_id, f.item_id, f.business_id, f.allergens_known,
+               f.name AS item, c.name AS category,
+               b.name AS business, b.district,
+               f.original_price, l.discounted_price,
+               ROUND(100 * (1 - l.discounted_price / f.original_price)) AS discount_pct,
+               l.quantity_available, l.best_before
+        FROM listings l
+        JOIN food_items f ON f.item_id = l.item_id
+        JOIN businesses b ON b.business_id = f.business_id
+        JOIN categories c ON c.category_id = f.category_id
+        JOIN users o ON o.user_id = b.owner_id
+        -- customer-facing visibility
+        WHERE b.approval_status = 'approved'
+          AND o.status = 'active'
+          AND f.is_active = TRUE
+          AND l.status = 'active'
+          -- derived states (FR-11): not sold out, not expired; they are not stored
+          AND l.quantity_available > 0
+          AND l.best_before > NOW(){extra_where}
+          -- bookable (see BOOKABLE_SLOT)
+          AND EXISTS (SELECT 1 FROM v_slot_capacity s
+                      WHERE s.business_id = b.business_id
+                        AND {BOOKABLE_SLOT}
+                        {slot_window})
+        ORDER BY {order_by}
+        LIMIT %s OFFSET %s
+        )
+        SELECT l.*, slot.start_time AS pickup_start, slot.end_time AS pickup_end,
+               DATEDIFF(slot.start_time, NOW()) AS pickup_in_days,
+               (SELECT GROUP_CONCAT(a.name ORDER BY a.name SEPARATOR ', ')
+                FROM food_item_allergens fa
+                JOIN allergens a ON a.allergen_id = fa.allergen_id
+                WHERE fa.item_id = l.item_id) AS allergens
+        FROM page l
+        JOIN LATERAL (SELECT s.start_time, s.end_time FROM v_slot_capacity s
+                      WHERE s.business_id = l.business_id
+                        AND {BOOKABLE_SLOT}
+                        {slot_window}
+                      ORDER BY s.start_time LIMIT 1) AS slot
+        ORDER BY {order_by}
+    """
+
+
 def to_number(text):
     """Server-side validation of a price box: '150' -> 150.0, '' or 'abc' -> None."""
     try:
@@ -90,40 +154,13 @@ def search():
     extra_where = "".join(f"\n  AND {c}" for c in conditions)
     order_by = SORTS.get(sort, SORTS["discount"])  # unknown key -> default sort
 
-    # 3) Q-01. The f-string only inserts SQL text from this file (extra_where,
-    #    slot_window, order_by); all user values are still %s parameters.
-    sql = f"""
-        SELECT l.listing_id, f.name AS item, c.name AS category,
-               b.name AS business, b.district,
-               f.original_price, l.discounted_price,
-               ROUND(100 * (1 - l.discounted_price / f.original_price)) AS discount_pct,
-               l.quantity_available, l.best_before
-        FROM listings l
-        JOIN food_items f ON f.item_id = l.item_id
-        JOIN businesses b ON b.business_id = f.business_id
-        JOIN categories c ON c.category_id = f.category_id
-        JOIN users o ON o.user_id = b.owner_id
-        -- customer-facing visibility
-        WHERE b.approval_status = 'approved'
-          AND o.status = 'active'
-          AND f.is_active = TRUE
-          AND l.status = 'active'
-          -- derived states (FR-11): not sold out, not expired; they are not stored
-          AND l.quantity_available > 0
-          AND l.best_before > NOW(){extra_where}
-          -- bookable: the business has an open future slot with free capacity
-          -- that ends before the food expires (remaining comes from the view)
-          AND EXISTS (SELECT 1 FROM v_slot_capacity s
-                      WHERE s.business_id = b.business_id
-                        AND s.status = 'open'
-                        AND s.start_time > NOW()
-                        AND s.end_time <= l.best_before
-                        AND s.remaining > 0
-                        {slot_window})
-        ORDER BY {order_by}
-        LIMIT %s OFFSET %s
-    """
+    # 3) Q-01
+    sql = listings_sql(order_by, extra_where, slot_window)
+    # The order of params follows the %s signs: filters, hours (EXISTS), LIMIT, OFFSET,
+    # hours again (first slot).
     params += [PAGE_SIZE, (page - 1) * PAGE_SIZE]  # page 2 -> skip the first 20 rows
+    if slot_window:
+        params.append(hours)
 
     connection = get_connection()
     try:
@@ -157,8 +194,15 @@ def expiring():
     # really be reserved. No user input, so the query has no parameters.
     sql = """
         SELECT l.listing_id, f.name AS item, b.name AS business, b.district,
-               l.discounted_price, l.quantity_available, l.best_before,
-               TIMESTAMPDIFF(MINUTE, NOW(), l.best_before) AS minutes_left
+               f.original_price, l.discounted_price,
+               ROUND(100 * (1 - l.discounted_price / f.original_price)) AS discount_pct,
+               l.quantity_available, l.best_before,
+               TIMESTAMPDIFF(MINUTE, NOW(), l.best_before) AS minutes_left,
+               f.allergens_known,
+               (SELECT GROUP_CONCAT(a.name ORDER BY a.name SEPARATOR ', ')
+                FROM food_item_allergens fa
+                JOIN allergens a ON a.allergen_id = fa.allergen_id
+                WHERE fa.item_id = f.item_id) AS allergens
         FROM listings l
         JOIN food_items f ON f.item_id = l.item_id
         JOIN businesses b ON b.business_id = f.business_id

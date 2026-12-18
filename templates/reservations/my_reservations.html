@@ -1,41 +1,55 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}My reservations | ByteBites{% endblock %}
 
 {% block content %}
-<h1>My reservations</h1>
-<p><a href="{{ url_for('reservations.new_reservation') }}">Make a reservation</a></p>
-
-{% with messages = get_flashed_messages(with_categories=true) %}
-    {% for category, message in messages %}
-        <p class="{{ category }}" role="status">{{ message }}</p>
-    {% endfor %}
-{% endwith %}
+<div class="head">
+  <h1>My reservations</h1>
+  <a class="button" href="{{ url_for('reservations.new_reservation') }}">Make a reservation</a>
+</div>
 
 {% if reservations %}
-    <table>
-        <thead>
-            <tr>
-                <th>ID</th>
-                <th>Pickup code</th>
-                <th>Pickup address</th>
-                <th>Pickup time</th>
-                <th>Status</th>
-                <th>Total (TL)</th>
-            </tr>
-        </thead>
-        <tbody>
-            {% for reservation in reservations %}
-                <tr>
-                    <td>{{ reservation.reservation_id }}</td>
-                    <td>{{ reservation.pickup_code }}</td>
-                    <td>{{ reservation.pickup_address }}</td>
-                    <td>{{ reservation.start_time }} – {{ reservation.end_time }}</td>
-                    <td>{{ reservation.status }}</td>
-                    <td>{{ reservation.total_amount if reservation.total_amount is not none else '—' }}</td>
-                </tr>
-            {% endfor %}
-        </tbody>
-    </table>
+{% set open = reservations|selectattr('status', 'in', ['pending', 'confirmed'])|list %}
+{% set closed = reservations|rejectattr('status', 'in', ['pending', 'confirmed'])|list %}
+
+{% if open %}
+<h2>Open reservations</h2>
+<p class="lead">Show the pickup code at the shop in your time slot.</p>
+<div class="tickets">
+  {% for r in open %}
+  <article class="ticket">
+    <div class="ticket-code"><strong class="code"><span class="sr">Pickup code </span>{{ r.pickup_code }}</strong>{{ ui.status(r.status) }}</div>
+    <p>{{ ui.when(r.start_time, r.end_time) }}</p>
+    <p>{{ r.pickup_address }}</p>
+    <p>{% if r.total_amount is not none %}Total {{ r.total_amount }} TL{% endif %} <span class="sub">Reservation {{ r.reservation_id }}</span></p>
+  </article>
+  {% endfor %}
+</div>
+{% endif %}
+
+{% if closed %}
+<div class="head"><h2>Past reservations</h2><a href="{{ url_for('reviews.my_reviews') }}">Review your pickups</a></div>
+<table class="stack">
+  <thead><tr><th>Pickup code</th><th>Pickup time</th><th>Address</th><th>Status</th><th>Total</th><th>ID</th></tr></thead>
+  <tbody>
+    {% for r in closed %}
+    <tr>
+      <td><span class="code">{{ r.pickup_code }}</span></td>
+      <td data-label="Pickup time">{{ ui.when(r.start_time, r.end_time) }}</td>
+      <td data-label="Address">{{ r.pickup_address }}</td>
+      <td data-label="Status"><span>{{ ui.status(r.status) }}</span></td>
+      <td data-label="Total" class="number">{% if r.total_amount is not none %}{{ r.total_amount }} TL{% else %}None{% endif %}</td>
+      <td data-label="ID" class="number">{{ r.reservation_id }}</td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+{% endif %}
 {% else %}
-    <p>You have no reservations yet.</p>
+<div class="empty">
+  <h2>You have no reservations yet.</h2>
+  <p>Choose a deal and a pickup time. Your pickup code appears here.</p>
+  <a class="button" href="{{ url_for('listings.search') }}">Show all deals</a>
+</div>
 {% endif %}
 {% endblock %}

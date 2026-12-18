@@ -1,0 +1,87 @@
+{# Shared pieces of the pages. Use: {% import "_macros.html" as ui %} #}
+{% from "_photos.html" import CATEGORY_PHOTOS, ITEM_PHOTOS %}
+
+{% macro icon(name) -%}
+<svg class="icon" viewBox="0 0 24 24" width="20" height="20" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+{%- if name == "search" %}<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>
+{%- elif name == "clock" %}<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>
+{%- elif name == "bag" %}<path d="M5 8h14l1 13H4z"/><path d="M9 11V7a3 3 0 0 1 6 0v4"/>
+{%- elif name == "shop" %}<path d="M4 10v10h16V10"/><path d="M3 10l2-6h14l2 6z"/><path d="M10 20v-5h4v5"/>
+{%- elif name == "tag" %}<path d="M3 12V4h8l10 10-8 8z"/><path d="M7.500 8.500h.01"/>
+{%- elif name == "list" %}<path d="M8 6h12M8 12h12M8 18h12M4 6h.01M4 12h.01M4 18h.01"/>
+{%- elif name == "heart" %}<path d="M12 20S4 15 4 9.500A4.500 4.500 0 0 1 12 7a4.500 4.500 0 0 1 8 2.500C20 15 12 20 12 20z"/>
+{%- elif name == "star" %}<path d="m12 4 2.500 5.200 5.700.8-4.100 4 1 5.700-5.100-2.700-5.100 2.700 1-5.700-4.100-4 5.700-.8z"/>
+{%- elif name == "chart" %}<path d="M4 20h16M7 16v-4M12 16V6M17 16V9"/>
+{%- elif name == "food" %}<path d="M6 3v7a2 2 0 0 0 4 0V3M8 12v9M17 21V3c-2 1-3 4-3 8h3"/>
+{%- endif %}</svg>
+{%- endmacro %}
+
+{# Photo by item name, then by category (_photos.html); none found: a plain tile. #}
+{% macro photo(item, category, sizes="(max-width: 600px) 50vw, 300px", lazy=true) -%}
+{% set file = ITEM_PHOTOS.get(item) or CATEGORY_PHOTOS.get(category) -%}
+{% if file -%}
+<img src="{{ url_for('static', filename='img/food/' ~ file ~ '-480.webp') }}"
+     srcset="{{ url_for('static', filename='img/food/' ~ file ~ '-480.webp') }} 480w, {{ url_for('static', filename='img/food/' ~ file ~ '.webp') }} 960w"
+     sizes="{{ sizes }}" width="480" height="360" alt=""{% if lazy %} loading="lazy"{% endif %}>
+{%- else -%}
+<div class="no-photo">{{ icon("food") }}</div>
+{%- endif %}
+{%- endmacro %}
+
+{# The yellow price label: discount, new price, old price. #}
+{% macro price(l, size="") -%}
+<span class="price {{ size }}">{% if l.discount_pct is defined %}<span class="price-off"><span aria-hidden="true">&minus;</span>{{ l.discount_pct }}%<span class="sr"> off,</span></span>{% endif %}<span class="price-now"><strong>{{ l.discounted_price }}&nbsp;TL</strong>{% if l.original_price is defined %} <s><span class="sr">instead of </span>{{ l.original_price }}</s>{% endif %}</span></span>
+{%- endmacro %}
+
+{# "Thu 17 Dec, 18:00 to 19:00" #}
+{% macro when(start, end) -%}
+{{ start.strftime("%a %d %b") }}, {{ start.strftime("%H:%M") }} to {{ end.strftime("%H:%M") }}
+{%- endmacro %}
+
+{% macro rating(value, count=none) -%}
+<span class="rating">{{ icon("star") }}{{ value }} / 5</span>{% if count is not none %} ({{ count }} review{{ "" if count == 1 else "s" }}){% endif %}
+{%- endmacro %}
+
+{# First pickup slot. pickup_in_days comes from SQL (DATEDIFF): 0 today, 1 tomorrow. #}
+{% macro pickup(l) -%}
+{{ {0: "Today", 1: "Tomorrow"}.get(l.pickup_in_days) or l.pickup_start.strftime("%a %d %b") }} {{ l.pickup_start.strftime("%H:%M") }} to {{ l.pickup_end.strftime("%H:%M") }}
+{%- endmacro %}
+
+{% macro stock(l) -%}
+{% if l.quantity_available <= 3 %}<strong class="low">Only {{ l.quantity_available }} left</strong>{% else %}{{ l.quantity_available }} left{% endif %}
+{%- endmacro %}
+
+{# "No listed allergens" only when the owner said the list is complete: a missing list
+   must never look like allergen-free food. #}
+{% macro allergens(l) -%}
+{% if not l.allergens_known %}<p class="deal-allergens unknown">Allergens not provided, ask the shop</p>
+{%- elif l.allergens %}<p class="deal-allergens">Contains {{ l.allergens }}</p>
+{%- else %}<p class="deal-allergens">No listed allergens</p>{% endif %}
+{%- endmacro %}
+
+{# One offer. Q-01 rows have the pickup time, Q-11 rows (last chance) minutes_left. Owners and admins cannot reserve, so they see no button. #}
+{% macro deal(l, level="h3") -%}
+<article class="deal">
+  <div class="deal-photo">{{ photo(l.item, l.category) }}{{ price(l) }}</div>
+  <{{ level }} class="deal-name">{{ l.item }}</{{ level }}>
+  <p class="deal-shop">{{ l.business }}, {{ l.district }}</p>
+  {% if l.minutes_left is defined %}
+  <p class="deal-meta"><strong class="low">Ends in {{ l.minutes_left }} min</strong> <span>{{ stock(l) }}</span></p>
+  {% else %}
+  <p class="deal-meta"><span>{{ icon("clock") }}<span class="sr">Pickup </span>{{ pickup(l) }}</span>
+    <span>{{ stock(l) }}</span></p>
+  {% endif %}
+  {{ allergens(l) }}
+  {% if session.get('role') not in ('owner', 'admin') %}
+  <a class="button button-quiet" href="{{ url_for('reservations.new_reservation', listing_id=l.listing_id) }}">Reserve<span class="sr"> {{ l.item }} from {{ l.business }}</span></a>
+  {% endif %}
+</article>
+{%- endmacro %}
+
+{# Status words of businesses, listings, slots, reservations and reviews -> label colour #}
+{% macro status(value) -%}
+{% set colour = {"approved": "good", "active": "good", "open": "good", "visible": "good", "confirmed": "good", "picked_up": "good",
+                 "pending": "wait", "sold out": "wait",
+                 "rejected": "bad", "cancelled": "bad", "removed": "bad", "no_show": "bad"}.get(value) -%}
+<span class="status{% if colour %} status-{{ colour }}{% endif %}">{{ value|replace("_", " ")|capitalize }}</span>
+{%- endmacro %}

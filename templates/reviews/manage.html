@@ -1,31 +1,41 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}{{ 'Review moderation' if moderation else 'Business reviews' }} | ByteBites{% endblock %}
 
 {% block content %}
-<h1>{{ 'Review moderation' if moderation else 'Business reviews' }}</h1>
-{% for review in reviews %}
-  <article>
-    <h2>{{ review.business_name }} · {{ review.rating }} / 5</h2>
-    <p>{{ review.created_at }}</p>
+<div class="narrow">
+  <h1>{{ 'Review moderation' if moderation else 'Business reviews' }}</h1>
+  {% for review in reviews %}
+  <article class="review">
+    <div class="links"><h2>{{ review.business_name }}</h2> {{ ui.rating(review.rating) }}</div>
+    <p class="sub">{{ review.created_at.strftime("%d %b %Y") }}</p>
     {% if review.comment %}<p>{{ review.comment }}</p>{% endif %}
+    {% if review.owner_reply %}<p class="reply"><strong>Reply from the shop</strong><br>{{ review.owner_reply }}</p>{% endif %}
     {% if moderation %}
-      {% if review.owner_reply %}<p><strong>Business reply</strong> {{ review.owner_reply }}</p>{% endif %}
-      <form method="post" action="{{ url_for('reviews.remove_review', review_id=review.review_id) }}">
-        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <button type="submit">Remove review</button>
-      </form>
+    <form method="post" action="{{ url_for('reviews.remove_review', review_id=review.review_id) }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="button-quiet" aria-label="Remove this review of {{ review.business_name }}">Remove review</button>
+    </form>
     {% else %}
-      <form method="post" action="{{ url_for('reviews.reply', review_id=review.review_id) }}">
+    <details>
+      <summary>{{ "Edit reply" if review.owner_reply else "Reply" }}</summary>
+      <form class="form" method="post" action="{{ url_for('reviews.reply', review_id=review.review_id) }}">
         <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
-        <p><label>Business reply<br><textarea name="reply" maxlength="2000" rows="3" required>{{ review.owner_reply or '' }}</textarea></label></p>
+        <label>Business reply <textarea name="reply" maxlength="2000" rows="3" required>{{ review.owner_reply or '' }}</textarea></label>
         <button type="submit">Save reply</button>
       </form>
+    </details>
     {% endif %}
   </article>
-{% else %}
-  <p>No reviews to show.</p>
-{% endfor %}
-{% if moderation %}
-  {% if page > 1 %}<a href="{{ url_for('reviews.admin_reviews', page=page - 1) }}">Previous page</a>{% endif %}
-  {% if has_next %}<a href="{{ url_for('reviews.admin_reviews', page=page + 1) }}">Next page</a>{% endif %}
-{% endif %}
+  {% else %}
+  <div class="empty"><h2>No reviews to show.</h2><p>Reviews appear here after customers pick up their food.</p></div>
+  {% endfor %}
+  {% if moderation and (page > 1 or has_next) %}
+  <nav class="pages" aria-label="Pages">
+    {% if page > 1 %}<a href="{{ url_for('reviews.admin_reviews', page=page - 1) }}">&laquo; Previous</a>{% endif %}
+    <span>Page {{ page }}</span>
+    {% if has_next %}<a href="{{ url_for('reviews.admin_reviews', page=page + 1) }}">Next &raquo;</a>{% endif %}
+  </nav>
+  {% endif %}
+</div>
 {% endblock %}

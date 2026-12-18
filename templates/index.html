@@ -1,6 +1,81 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}ByteBites: surplus food from local shops, for less{% endblock %}
 
-{% block content %}
-<h1>ByteBites</h1>
-<p>Connected to MySQL {{ version }}</p>
+{% block page %}
+{% set hero = deals[0] if deals else none %}
+<section class="hero">
+  <div class="hero-text">
+    <h1>Good food, marked down before it's gone</h1>
+    <p>Istanbul's bakeries, cafes, restaurants and markets list what they won't sell in time. Reserve it here and pick it up at the shop.</p>
+    {# Same names as the filters of /listings, so this form opens that page filtered. #}
+    <form class="hero-search" method="get" action="{{ url_for('listings.search') }}">
+      {% if districts %}
+      <label><span class="sr">District</span>
+        <select name="district">
+          <option value="">All districts</option>
+          {% for d in districts %}<option>{{ d }}</option>{% endfor %}
+        </select></label>
+      {% endif %}
+      {% if categories %}
+      <label><span class="sr">Category</span>
+        <select name="category_id">
+          <option value="">All food</option>
+          {% for c in categories %}<option value="{{ c.category_id }}">{{ c.name }}</option>{% endfor %}
+        </select></label>
+      {% endif %}
+      <button type="submit" class="button button-tag">Find food</button>
+    </form>
+  </div>
+  {% if hero %}
+  <div class="hero-deal">
+    {{ ui.photo(hero.item, hero.category, "(max-width: 900px) 100vw, 55vw", lazy=false) }}
+    <div class="hero-label">{{ ui.price(hero, "price-large") }}
+      <div class="hero-caption">
+        <p><strong>{{ hero.item }}</strong></p>
+        <p>{{ hero.business }}, {{ hero.district }}</p>
+        <p>Pickup: {{ ui.pickup(hero) }}. {{ ui.stock(hero) }}.</p>
+        {{ ui.allergens(hero) }}
+        {% if session.get('role') not in ('owner', 'admin') %}
+        <a class="button" href="{{ url_for('reservations.new_reservation', listing_id=hero.listing_id) }}">Reserve<span class="sr"> {{ hero.item }}</span></a>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+  {% endif %}
+</section>
+
+<div class="wrap home">
+  {# categories and deals come from the index route in app.py; the page works without them. #}
+  {% if categories %}
+  <section aria-labelledby="h-cat">
+    <div class="head"><h2 id="h-cat">What are you in the mood for?</h2></div>
+    <ul class="cats">
+      {% for c in categories %}
+      <li><a href="{{ url_for('listings.search', category_id=c.category_id) }}">{{ ui.photo(none, c.name, "200px") }}<strong>{{ c.name }}</strong></a></li>
+      {% endfor %}
+    </ul>
+  </section>
+  {% endif %}
+
+  <section aria-labelledby="h-best">
+    <div class="head"><h2 id="h-best">Biggest discounts</h2><a href="{{ url_for('listings.search') }}">See all deals</a></div>
+    {% if deals is not defined %}
+    <p><a class="button" href="{{ url_for('listings.search', sort='discount') }}">Browse today's deals</a></p>
+    {% elif deals|length > 1 %}
+    <div class="deals">{% for l in deals[1:] %}{{ ui.deal(l) }}{% endfor %}</div>
+    {% else %}
+    <p>No other deals can be picked up right now. Shops add new ones every day.</p>
+    {% endif %}
+  </section>
+
+  <section class="how" aria-labelledby="h-how">
+    <h2 id="h-how">How it works</h2>
+    <ol>
+      <li><strong>Reserve</strong> Choose a deal, a pickup time and a quantity.</li>
+      <li><strong>Get your code</strong> You find it under Reservations.</li>
+      <li><strong>Pick up</strong> Show the code at the shop in your time slot.</li>
+    </ol>
+  </section>
+</div>
 {% endblock %}

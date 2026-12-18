@@ -1,36 +1,19 @@
 {% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Last-chance offers | ByteBites{% endblock %}
 
 {% block content %}
 <h1>Last-chance offers</h1>
-<p>Listings that expire within the next 2 hours and can still be picked up.</p>
+<p class="lead">Listings that expire within the next 2 hours and can still be picked up.</p>
 
-<table>
-    <tr>
-        <th>Item</th>
-        <th>Business</th>
-        <th>District</th>
-        <th>Price</th>
-        <th>Left</th>
-        <th>Best before</th>
-        <th>Time left</th>
-    </tr>
-    {# minutes_left is computed in SQL with TIMESTAMPDIFF: a derived value, not stored. #}
-    {% for l in listings %}
-    <tr>
-        <td>{{ l.item }}</td>
-        <td>{{ l.business }}</td>
-        <td>{{ l.district }}</td>
-        <td>{{ l.discounted_price }} TL</td>
-        <td>{{ l.quantity_available }}</td>
-        <td>{{ l.best_before.strftime("%H:%M") }}</td>
-        <td>{{ l.minutes_left }} min</td>
-    </tr>
-    {% else %}
-    <tr>
-        <td colspan="7">No last-chance offers right now.</td>
-    </tr>
-    {% endfor %}
-</table>
-
-<p><a href="{{ url_for('listings.search') }}">&laquo; All listings</a></p>
+{# minutes_left is computed in SQL with TIMESTAMPDIFF: a derived value, not stored. #}
+{% if listings %}
+<div class="deals">{% for l in listings %}{{ ui.deal(l, "h2") }}{% endfor %}</div>
+{% else %}
+<div class="empty">
+  <h2>No last-chance offers right now.</h2>
+  <p>Most of them appear in the evening, shortly before the shops close.</p>
+  <a class="button" href="{{ url_for('listings.search') }}">Show all deals</a>
+</div>
+{% endif %}
 {% endblock %}
