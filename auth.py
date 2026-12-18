@@ -1,6 +1,8 @@
+import hmac
+import secrets
 from functools import wraps
 
-from flask import abort, redirect, session, url_for
+from flask import abort, redirect, request, session, url_for
 
 
 def login_required(view):
@@ -23,3 +25,18 @@ def role_required(*roles):
             return view(*args, **kwargs)
         return wrapped
     return decorator
+
+
+def csrf_token():
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_hex(16)
+        session["_csrf_token"] = token
+    return token
+
+
+def check_csrf():
+    expected = session.get("_csrf_token", "")
+    sent = request.form.get("csrf_token", "")
+    if not expected or not sent or not hmac.compare_digest(sent, expected):
+        abort(403)
