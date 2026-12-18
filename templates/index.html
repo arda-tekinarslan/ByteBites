@@ -10,16 +10,20 @@
     <p>Istanbul's bakeries, cafes, restaurants and markets list what they won't sell in time. Reserve it here and pick it up at the shop.</p>
     {# Same names as the filters of /listings, so this form opens that page filtered. #}
     <form class="hero-search" method="get" action="{{ url_for('listings.search') }}">
+      {% if districts %}
       <label><span class="sr">District</span>
         <select name="district">
           <option value="">All districts</option>
           {% for d in districts %}<option>{{ d }}</option>{% endfor %}
         </select></label>
+      {% endif %}
+      {% if categories %}
       <label><span class="sr">Category</span>
         <select name="category_id">
           <option value="">All food</option>
           {% for c in categories %}<option value="{{ c.category_id }}">{{ c.name }}</option>{% endfor %}
         </select></label>
+      {% endif %}
       <button type="submit" class="button button-tag">Find food</button>
     </form>
   </div>
@@ -42,6 +46,8 @@
 </section>
 
 <div class="wrap home">
+  {# categories and deals come from the index route in app.py; the page works without them. #}
+  {% if categories %}
   <section aria-labelledby="h-cat">
     <div class="head"><h2 id="h-cat">What are you in the mood for?</h2></div>
     <ul class="cats">
@@ -50,10 +56,13 @@
       {% endfor %}
     </ul>
   </section>
+  {% endif %}
 
   <section aria-labelledby="h-best">
     <div class="head"><h2 id="h-best">Biggest discounts</h2><a href="{{ url_for('listings.search') }}">See all deals</a></div>
-    {% if deals|length > 1 %}
+    {% if deals is not defined %}
+    <p><a class="button" href="{{ url_for('listings.search', sort='discount') }}">Browse today's deals</a></p>
+    {% elif deals|length > 1 %}
     <div class="deals">{% for l in deals[1:] %}{{ ui.deal(l) }}{% endfor %}</div>
     {% else %}
     <p>No other deals can be picked up right now. Shops add new ones every day.</p>
