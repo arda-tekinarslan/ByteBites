@@ -1,22 +1,8 @@
+import hmac
 import secrets
 from functools import wraps
 
 from flask import abort, redirect, request, session, url_for
-
-
-def csrf_token():
-    """Token of this session for the hidden csrf_token field of POST forms."""
-    if "csrf_token" not in session:
-        session["csrf_token"] = secrets.token_urlsafe(32)
-    return session["csrf_token"]
-
-
-def check_csrf():
-    """Stop a POST request whose token does not match the session (400)."""
-    expected = session.get("csrf_token", "")
-    sent = request.form.get("csrf_token", "")
-    if not expected or not secrets.compare_digest(sent.encode(), expected.encode()):
-        abort(400)
 
 
 def login_required(view):
@@ -39,3 +25,18 @@ def role_required(*roles):
             return view(*args, **kwargs)
         return wrapped
     return decorator
+
+
+def csrf_token():
+    token = session.get("_csrf_token")
+    if not token:
+        token = secrets.token_hex(16)
+        session["_csrf_token"] = token
+    return token
+
+
+def check_csrf():
+    expected = session.get("_csrf_token", "")
+    sent = request.form.get("csrf_token", "")
+    if not expected or not sent or not hmac.compare_digest(sent, expected):
+        abort(403)
