@@ -48,8 +48,7 @@ def new_reservation():
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
-            # Listings that can be reserved now; the list and the selected one use it.
-            available = """
+            cursor.execute("""
                 SELECT l.listing_id, f.name AS item_name, b.name AS business_name,
                        l.discounted_price, l.quantity_available
                 FROM listings AS l
@@ -65,15 +64,12 @@ def new_reservation():
                         AND s.start_time > NOW() AND s.remaining > 0
                         AND s.end_time <= l.best_before
                   )
-            """
-            cursor.execute(available + " ORDER BY l.best_before, l.listing_id LIMIT 50")
+                ORDER BY l.best_before, l.listing_id
+                LIMIT 50
+            """)
             listings = cursor.fetchall()
 
-            # By id, not from the list above: ?listing_id= may be outside the first 50.
-            selected = None
-            if listing_id:
-                cursor.execute(available + " AND l.listing_id = %s", (listing_id,))
-                selected = cursor.fetchone()
+            selected = next((l for l in listings if l["listing_id"] == listing_id), None)
             slots = []
             if selected:
                 cursor.execute("""
