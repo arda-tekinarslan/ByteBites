@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Reservation #{{ reservation.reservation_id }} | ByteBites{% endblock %}
+
+{% block content %}
+<div class="head"><h1>Reservation #{{ reservation.reservation_id }}</h1>
+<a href="{{ url_for('reservations.my_reservations') }}">My reservations</a></div>
+<dl>
+    <dt>Business</dt><dd>{{ reservation.business_name }}</dd>
+    <dt>Status</dt><dd>{{ ui.status(reservation.status) }}</dd>
+    <dt>Pickup code</dt><dd><span class="code">{{ reservation.pickup_code }}</span></dd>
+    <dt>Pickup address</dt><dd>{{ reservation.pickup_address }}</dd>
+    <dt>Pickup time</dt><dd>{{ ui.when(reservation.start_time, reservation.end_time) }}</dd>
+    {% if reservation.picked_up_at %}
+        <dt>Picked up at</dt><dd>{{ reservation.picked_up_at }}</dd>
+    {% endif %}
+</dl>
+
+{% if items %}
+    <table class="stack">
+        <thead>
+            <tr>
+                <th>Item</th>
+                <th>Quantity</th>
+                <th>Original unit price (TL)</th>
+                <th>Reserved unit price (TL)</th>
+                <th>Subtotal (TL)</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for item in items %}
+                <tr>
+                    <td>{{ item.item_name }}</td>
+                <td data-label="Quantity">{{ item.quantity }}</td>
+                <td data-label="Original price">{{ item.original_unit_price }}</td>
+                <td data-label="Reserved price">{{ item.unit_price }}</td>
+                <td data-label="Subtotal">{{ item.line_total }}</td>
+                </tr>
+            {% endfor %}
+        </tbody>
+        <tfoot>
+            <tr><th colspan="4" scope="row">Total (TL)</th><td>{{ reservation.total_amount }}</td></tr>
+        </tfoot>
+    </table>
+{% else %}
+    <p>No items are recorded for this reservation.</p>
+{% endif %}
+{% endblock %}

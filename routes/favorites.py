@@ -54,7 +54,8 @@ def add_favorite():
         """, (session["user_id"], business_id))
         added = cursor.rowcount == 1
         connection.commit()
-    flash("Business added to favorites." if added else "No new favorite was added.")
+    flash("Business added to favorites." if added else "No new favorite was added.",
+          "success" if added else "message")
     return redirect(url_for("favorites.list_favorites"))
 
 
@@ -65,5 +66,8 @@ def remove_favorite(business_id):
     with get_connection() as connection, connection.cursor() as cursor:
         cursor.execute("DELETE FROM favorites WHERE customer_id = %s AND business_id = %s",
                        (session["user_id"], business_id))
+        removed = cursor.rowcount == 1
         connection.commit()
+    if removed:
+        flash("Business removed from favorites.", "success")
     return redirect(url_for("favorites.list_favorites"))

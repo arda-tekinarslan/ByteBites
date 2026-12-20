@@ -71,12 +71,57 @@ def create_review(reservation_id):
             if cursor.rowcount != 1:
                 abort(404)
             connection.commit()
-            flash("Review submitted.")
+            flash("Review submitted.", "success")
         except pymysql.err.IntegrityError as error:
             connection.rollback()
             if error.args[0] != 1062:
                 raise
             flash("This reservation already has a review.", "error")
+    return redirect(url_for("reviews.my_reviews"))
+
+
+@bp.post("/my/reviews/<int:review_id>/edit")
+@role_required("customer")
+def edit_review(review_id):
+    check_csrf()
+    rating = request.form.get("rating", type=int)
+    comment = request.form.get("comment", "").strip()
+    if rating not in range(1, 6) or len(comment) > 2000:
+        flash("Choose a rating from 1 to 5 and use at most 2,000 characters.", "error")
+        return redirect(url_for("reviews.my_reviews"))
+
+    with get_connection() as connection, connection.cursor() as cursor:
+        cursor.execute("""
+            SELECT v.review_id FROM reviews AS v
+            JOIN reservations AS r ON r.reservation_id = v.reservation_id
+            WHERE v.review_id = %s AND r.customer_id = %s
+              AND r.status = 'picked_up' AND v.status = 'visible'
+            FOR UPDATE
+        """, (review_id, session["user_id"]))
+        if cursor.fetchone() is None:
+            abort(404)
+        cursor.execute("UPDATE reviews SET rating = %s, comment = %s WHERE review_id = %s",
+                       (rating, comment or None, review_id))
+        connection.commit()
+    flash("Review updated.", "success")
+    return redirect(url_for("reviews.my_reviews"))
+
+
+@bp.post("/my/reviews/<int:review_id>/delete")
+@role_required("customer")
+def delete_review(review_id):
+    check_csrf()
+    with get_connection() as connection, connection.cursor() as cursor:
+        cursor.execute("""
+            DELETE v FROM reviews AS v
+            JOIN reservations AS r ON r.reservation_id = v.reservation_id
+            WHERE v.review_id = %s AND r.customer_id = %s
+              AND r.status = 'picked_up' AND v.status = 'visible'
+        """, (review_id, session["user_id"]))
+        if cursor.rowcount != 1:
+            abort(404)
+        connection.commit()
+    flash("Review deleted.", "success")
     return redirect(url_for("reviews.my_reviews"))
 
 
@@ -126,7 +171,7 @@ def reply(review_id):
             if cursor.fetchone() is None:
                 abort(404)
         connection.commit()
-    flash("Reply saved.")
+    flash("Reply saved.", "success")
     return redirect(url_for("reviews.owner_reviews"))
 
 
@@ -163,7 +208,7 @@ def remove_review(review_id):
         if cursor.rowcount != 1:
             abort(404)
         connection.commit()
-    flash("Review removed from public listings.")
+    flash("Review removed from public listings.", "success")
     return redirect(url_for("reviews.admin_reviews"))
 
 
