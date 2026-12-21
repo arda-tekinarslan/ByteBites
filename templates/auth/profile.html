@@ -1,0 +1,24 @@
+{% extends "base.html" %}
+{% block title %}My profile | ByteBites{% endblock %}
+{% block content %}
+<h1>My profile</h1>
+<p>{{ user.email }} · {{ user.role|capitalize }}</p>
+<form class="form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Full name <input name="full_name" required maxlength="100" value="{{ user.full_name }}"></label>
+  <label>Phone <input type="tel" name="phone" maxlength="20" value="{{ user.phone or '' }}"></label>
+  <label>District <input name="district" maxlength="50" value="{{ user.district or '' }}"></label>
+  <button type="submit">Save profile</button>
+  <a href="{{ url_for('auth.change_password') }}">Change password</a>
+</form>
+{% if user.role in ('customer','owner') %}
+<h2>Delete account</h2>
+<p>This permanently removes your access. Reservation history, if any, will be retained. For owners, outstanding reservations and active offers will be cancelled if there is reservation history.</p>
+<form class="form" method="post" action="{{ url_for('auth.delete_account') }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Current password <input type="password" name="current_password" required autocomplete="current-password"></label>
+  <label><input type="checkbox" name="confirm" value="yes" required> I confirm that I want to delete my account.</label>
+  <button type="submit">Delete account</button>
+</form>
+{% endif %}
+{% endblock %}

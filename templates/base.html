@@ -46,9 +46,15 @@
       <div class="account">
         {% if session.get('user_id') %}
           <span class="account-name">{{ session.get('name') }} ({{ role }})</span>
-          <a href="{{ url_for('auth.logout') }}">Log out</a>
+          <a href="{{ url_for('auth.profile') }}">My profile</a>
+          {% if role == 'admin' %}<a href="{{ url_for('admin.users') }}">Admin</a>{% endif %}
+          <form method="post" action="{{ url_for('auth.logout') }}">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+            <button class="button button-quiet" type="submit">Log out</button>
+          </form>
         {% else %}
           <a class="button button-quiet" href="{{ url_for('auth.login') }}">Log in</a>
+          <a class="button" href="{{ url_for('auth.register') }}">Sign up</a>
         {% endif %}
       </div>
     </div>

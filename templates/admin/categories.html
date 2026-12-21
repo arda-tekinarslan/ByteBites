@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% block title %}Category management | ByteBites{% endblock %}
+{% block content %}
+<h1>Category management</h1>
+<p><a href="{{ url_for('admin.users') }}">Users</a> · <a href="{{ url_for('admin.reports') }}">Reports</a></p>
+<h2>Add category</h2>
+<form class="form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Name <input name="name" required maxlength="50"></label>
+  <label>Description <input name="description" maxlength="255"></label>
+  <button type="submit">Add category</button>
+</form>
+<h2>Existing categories</h2>
+{% for c in categories %}
+<section>
+<form class="form" method="post" action="{{ url_for('admin.edit_category',category_id=c.category_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<label>Name <input name="name" required maxlength="50" value="{{ c.name }}"></label>
+<label>Description <input name="description" maxlength="255" value="{{ c.description or '' }}"></label>
+<button type="submit">Save category</button></form>
+<form method="post" action="{{ url_for('admin.delete_category',category_id=c.category_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}"><button type="submit">Delete {{ c.name }}</button></form>
+</section>
+{% else %}<p>No categories.</p>{% endfor %}
+{% endblock %}

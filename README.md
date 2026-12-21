@@ -102,3 +102,6 @@ Run these only after `schema.sql`, `seed.py` and the triggers.
 2. After changing the schema, check that `seed.py` still runs, then tell the group: "schema changed, pull and rebuild".
 3. The database name is always lowercase `bytebites`.
 4. Commit only your own parts, from your own GitHub account, with clear messages.
+
+## Account management update
+See README_HUSSEIN.md for the new routes and tests (no schema changes).

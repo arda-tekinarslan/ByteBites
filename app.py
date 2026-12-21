@@ -12,8 +12,9 @@ def create_app():
     app = Flask(__name__)
     app.config["SECRET_KEY"] = os.environ["SECRET_KEY"]
 
-    from auth import csrf_token
+    from auth import csrf_token, validate_session
     from routes.auth import bp as auth_bp
+    from routes.admin import bp as admin_bp
     from routes.businesses import bp as businesses_bp
     from routes.favorites import bp as favorites_bp
     from routes.items import bp as items_bp
@@ -24,7 +25,9 @@ def create_app():
     from routes.slots import bp as slots_bp
 
     app.jinja_env.globals["csrf_token"] = csrf_token
+    app.before_request(validate_session)
     app.register_blueprint(auth_bp)
+    app.register_blueprint(admin_bp)
     app.register_blueprint(businesses_bp)
     app.register_blueprint(favorites_bp)
     app.register_blueprint(items_bp)

@@ -1,0 +1,23 @@
+{% extends "base.html" %}
+{% block title %}User management | ByteBites{% endblock %}
+{% block content %}
+<h1>User management</h1>
+<p><a href="{{ url_for('admin.categories') }}">Categories</a> · <a href="{{ url_for('admin.reports') }}">Reports</a></p>
+<form class="form" method="get">
+  <label>Search by name or e-mail <input name="q" value="{{ q }}" maxlength="255"></label>
+  <button type="submit">Search</button>
+</form>
+<table class="stack">
+<thead><tr><th>Name</th><th>E-mail</th><th>Role</th><th>Status</th><th>Action</th></tr></thead>
+<tbody>
+{% for u in users %}
+<tr><td>{{ u.full_name }}</td><td data-label="E-mail">{{ u.email }}</td><td data-label="Role">{{ u.role }}</td><td data-label="Status">{{ u.status }}</td><td class="actions">
+{% if u.status in ('active','suspended') and u.user_id != session.get('user_id') %}
+<form method="post" action="{{ url_for('admin.user_status',user_id=u.user_id) }}">
+<input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+<input type="hidden" name="status" value="{{ 'suspended' if u.status=='active' else 'active' }}">
+<button type="submit">{{ 'Suspend' if u.status=='active' else 'Reactivate' }}</button></form>
+{% else %}—{% endif %}</td></tr>
+{% else %}<tr><td colspan="5">No matching users.</td></tr>{% endfor %}
+</tbody></table>
+{% endblock %}
