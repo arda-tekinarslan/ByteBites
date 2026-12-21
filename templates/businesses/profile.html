@@ -29,6 +29,32 @@
     {% if b.email %}<dt>E-mail</dt><dd>{{ b.email }}</dd>{% endif %}
     <dt>Active listings</dt><dd>{{ b.active_listings }}</dd>
   </dl>
+
+  <h2>Active listings</h2>
+  {% if listings %}
+  <table class="stack">
+    <thead><tr><th>Item</th><th>Price</th><th>Stock</th><th>Best before</th><th></th></tr></thead>
+    <tbody>
+      {% for l in listings %}
+      <tr>
+        <td>{{ l.item }}<span class="sub">{{ l.category }}</span></td>
+        <td data-label="Price">{{ ui.price(l) }}</td>
+        <td data-label="Stock">{{ ui.stock(l) }}</td>
+        <td data-label="Best before" class="number">{{ l.best_before.strftime('%d %b, %H:%M') }}</td>
+        <td class="actions">
+          {# Only customers can reserve; guests are sent to the login page first. #}
+          {% if session.get('role') not in ('owner', 'admin') %}
+          <a class="button button-quiet" href="{{ url_for('reservations.new_reservation', listing_id=l.listing_id) }}">Reserve<span class="sr"> {{ l.item }}</span></a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="empty"><p>No active listings right now.</p></div>
+  {% endif %}
+
   <a class="button" href="{{ url_for('listings.search', district=b.district) }}">See deals in {{ b.district }}</a>
 </div>
 {% endblock %}

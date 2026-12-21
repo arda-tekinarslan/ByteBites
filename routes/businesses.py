@@ -319,11 +319,41 @@ def profile(business_id):
                   AND o.status = 'active'                       -- owner not suspended or deleted
             """, (business_id,))
             business = cursor.fetchone()
+            if business is None:
+                abort(404)  # not approved, owner not active, or no such business
+
+            # FR-08: the active listings themselves, with the same rules as the
+            # active_listings count in Q-02, so the list and the count always agree.
+            cursor.execute("""
+                SELECT l.listing_id,
+                       f.name AS item,
+                       c.name AS category,
+                       f.original_price,
+                       l.discounted_price,
+                       ROUND(100 * (1 - l.discounted_price / f.original_price)) AS discount_pct,
+                       l.quantity_available,
+                       l.best_before
+                FROM listings l
+                JOIN food_items f ON f.item_id = l.item_id
+                JOIN categories c ON c.category_id = f.category_id
+                WHERE f.business_id = %s
+                  AND f.is_active = TRUE
+                  AND l.status = 'active'
+                  AND l.quantity_available > 0
+                  AND l.best_before > NOW()
+                  AND EXISTS (SELECT 1                       -- a bookable pickup slot exists
+                              FROM v_slot_capacity sc
+                              WHERE sc.business_id = f.business_id
+                                AND sc.status = 'open'
+                                AND sc.start_time > NOW()
+                                AND sc.end_time <= l.best_before
+                                AND sc.remaining > 0)
+                ORDER BY l.best_before, l.listing_id
+            """, (business_id,))
+            listings = cursor.fetchall()
     finally:
         connection.close()
-    if business is None:
-        abort(404)  # not approved, owner not active, or no such business
-    return render_template("businesses/profile.html", b=business)
+    return render_template("businesses/profile.html", b=business, listings=listings)
 
 @bp.route("/owner/dashboard")
 @role_required("owner")
