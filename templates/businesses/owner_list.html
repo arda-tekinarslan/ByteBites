@@ -28,6 +28,7 @@
         {# Delete changes data, so it is a POST form, not a link. #}
         <form method="post" action="{{ url_for('businesses.delete_business', business_id=b.business_id) }}"
               onsubmit="return confirm('Delete this business?');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit">Delete</button>
         </form>
       </div></td>

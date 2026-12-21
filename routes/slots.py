@@ -4,7 +4,7 @@ from datetime import datetime
 import pymysql
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
-from auth import role_required
+from auth import check_csrf, role_required
 from db import get_connection
 from routes.businesses import own_business_or_404
 
@@ -86,6 +86,8 @@ def list_slots(business_id):
 @bp.route("/owner/businesses/<int:business_id>/slots/new", methods=["GET", "POST"])
 @role_required("owner")
 def new_slot(business_id):
+    if request.method == "POST":
+        check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -120,6 +122,8 @@ def new_slot(business_id):
 @bp.route("/owner/slots/<int:slot_id>/edit", methods=["GET", "POST"])
 @role_required("owner")
 def edit_slot(slot_id):
+    if request.method == "POST":
+        check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -189,6 +193,7 @@ def edit_slot(slot_id):
 @bp.route("/owner/slots/<int:slot_id>/cancel", methods=["POST"])
 @role_required("owner")
 def cancel_slot(slot_id):
+    check_csrf()
     connection = get_connection()
     try:
         connection.begin()

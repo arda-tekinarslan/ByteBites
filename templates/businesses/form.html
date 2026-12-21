@@ -6,6 +6,7 @@
 
 {# Values are kept after an error, so the owner does not type everything again. #}
 <form class="form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Name <input type="text" name="name" maxlength="120" required value="{{ form.get('name', '') }}"></label>
   <div class="pair">
     <label>Type

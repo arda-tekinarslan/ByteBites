@@ -8,6 +8,7 @@
 {% if locked %}<p class="lead">This slot has active reservations: only the capacity can be changed.</p>{% endif %}
 
 <form class="form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
   <label>Date <input type="date" name="date" required value="{{ form.get('date', '') }}" {% if locked %}readonly{% endif %}></label>
   <div class="pair">
     <label>Start <input type="time" name="start" required value="{{ form.get('start', '') }}" {% if locked %}readonly{% endif %}></label>

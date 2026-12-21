@@ -17,9 +17,11 @@
       <td data-label="Registered" class="number">{{ b.created_at.strftime('%d %b %Y') }}</td>
       <td class="actions decision"><div>
         <form method="post" action="{{ url_for('businesses.approve_business', business_id=b.business_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit" aria-label="Approve {{ b.name }}">Approve</button>
         </form>
         <form class="reject" method="post" action="{{ url_for('businesses.reject_business', business_id=b.business_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <input type="text" name="rejection_reason" maxlength="255" required placeholder="Reason" aria-label="Reason for rejecting {{ b.name }}">
           <button type="submit" aria-label="Reject {{ b.name }}">Reject</button>
         </form>

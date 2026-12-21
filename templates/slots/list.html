@@ -30,6 +30,7 @@
         <a href="{{ url_for('slots.edit_slot', slot_id=s.slot_id) }}">Edit</a>
         <form method="post" action="{{ url_for('slots.cancel_slot', slot_id=s.slot_id) }}"
               onsubmit="return confirm('Cancel this slot? Its pending and confirmed reservations will be cancelled too.');">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
           <button type="submit">Cancel</button>
         </form>
         {% endif %}

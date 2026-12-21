@@ -4,7 +4,7 @@ from datetime import datetime
 import pymysql
 from flask import Blueprint, abort, flash, redirect, render_template, request, session, url_for
 
-from auth import role_required
+from auth import check_csrf, role_required
 from db import get_connection
 
 bp = Blueprint("businesses", __name__)
@@ -93,6 +93,7 @@ def owner_list():
 @role_required("owner")
 def new_business():
     if request.method == "POST":
+        check_csrf()
         data, errors = read_business_form()
         if not errors:
             connection = get_connection()
@@ -124,6 +125,8 @@ def new_business():
 @bp.route("/owner/businesses/<int:business_id>/edit", methods=["GET", "POST"])
 @role_required("owner")
 def edit_business(business_id):
+    if request.method == "POST":
+        check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -178,6 +181,7 @@ def edit_business(business_id):
 @bp.route("/owner/businesses/<int:business_id>/delete", methods=["POST"])
 @role_required("owner")
 def delete_business(business_id):
+    check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -227,6 +231,7 @@ def admin_pending():
 @bp.route("/admin/businesses/<int:business_id>/approve", methods=["POST"])
 @role_required("admin")
 def approve_business(business_id):
+    check_csrf()
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -249,6 +254,7 @@ def approve_business(business_id):
 @bp.route("/admin/businesses/<int:business_id>/reject", methods=["POST"])
 @role_required("admin")
 def reject_business(business_id):
+    check_csrf()
     reason = request.form.get("rejection_reason", "").strip()
     if not reason or len(reason) > 255:
         flash("A rejection reason is required (at most 255 characters).")
