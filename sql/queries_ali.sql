@@ -4,14 +4,17 @@ USE bytebites;
 -- in Flask they are %s parameters.
 
 -- =====================================================
--- Q-02: Business profile summary (FR-05, FR-06)
+-- Q-02: Business profile summary (FR-08)
 -- Owner: Ali
 -- Purpose: public profile page of one business: its details plus the number
 --          of active listings (in stock, not expired, and with an open future
 --          slot that has room and ends before best_before), the average
 --          rating and the review count.
---          Only visible reviews count; the page is shown only for approved
---          businesses whose owner is active.
+--          Active listings: correlated subquery with EXISTS over v_slot_capacity.
+--          Rating and review count: LEFT JOIN v_business_rating (visible
+--          reviews only), so a business without reviews still appears, with
+--          NULL rating and review_count 0.
+--          The page is shown only for approved businesses whose owner is active.
 -- Parameters: @business_id (Flask: /businesses/<id>)
 -- =====================================================
 -- Example input: the approved business with the most visible reviews.
@@ -49,33 +52,26 @@ SELECT b.business_id,
                         AND sc.start_time > NOW()
                         AND sc.end_time <= l.best_before
                         AND sc.remaining > 0))  AS active_listings,
-       (SELECT ROUND(AVG(v.rating), 2)               -- NULL when there are no reviews
-        FROM reviews v
-        JOIN reservations r ON r.reservation_id = v.reservation_id
-        JOIN pickup_slots s ON s.slot_id = r.slot_id
-        WHERE s.business_id = b.business_id
-          AND v.status = 'visible')             AS avg_rating,
-       (SELECT COUNT(*)
-        FROM reviews v
-        JOIN reservations r ON r.reservation_id = v.reservation_id
-        JOIN pickup_slots s ON s.slot_id = r.slot_id
-        WHERE s.business_id = b.business_id
-          AND v.status = 'visible')             AS review_count
+       vr.avg_rating,                                -- NULL when there are no reviews
+       COALESCE(vr.review_count, 0)             AS review_count
 FROM businesses b
 JOIN users o ON o.user_id = b.owner_id
+LEFT JOIN v_business_rating vr ON vr.business_id = b.business_id
 WHERE b.business_id = @business_id
   AND b.approval_status = 'approved'            -- customer-facing visibility
   AND o.status = 'active';                      -- owner not suspended or deleted
 
 
 -- =====================================================
--- Q-03: Owner monthly revenue and rating trend (FR-07, FR-08)
+-- Q-03: Owner monthly revenue and rating trend (FR-20)
 -- Owner: Ali
--- Purpose: owner dashboard: for each of the owner's businesses and each month
---          of the last 12 months, the revenue from picked-up reservations
---          (by picked_up_at month) next to the average visible rating
---          (by review month). Two CTEs joined with LEFT JOIN, so a month with
---          revenue but no reviews still appears, with NULL rating.
+-- Purpose: owner dashboard: for each of the owner's businesses and each month,
+--          the revenue, items rescued and pickup count from picked-up
+--          reservations (by picked_up_at month), next to the average visible
+--          rating of those reservations (also by picked_up_at month, so a
+--          review written later still counts for the month of the pickup).
+--          Two CTEs joined with LEFT JOIN, so a month with revenue but no
+--          reviews still appears, with NULL rating and review_count 0.
 -- Parameters: @owner_id (Flask: session['user_id'])
 -- =====================================================
 -- Example input: the demo owner account.
@@ -93,7 +89,7 @@ WITH revenue AS (
       JOIN businesses b         ON b.business_id = ps.business_id
      WHERE b.owner_id = @owner_id
        AND r.status = 'picked_up'
-     GROUP BY ps.business_id, DATE_FORMAT(r.picked_up_at, '%Y-%m')
+     GROUP BY ps.business_id, month
 ),
 ratings AS (
     SELECT ps.business_id,
@@ -104,13 +100,18 @@ ratings AS (
       JOIN reservations r  ON r.reservation_id = rv.reservation_id
       JOIN pickup_slots ps ON ps.slot_id = r.slot_id
       JOIN businesses b    ON b.business_id = ps.business_id
-     WHERE b.owner_id = @owner_id
+     WHERE b.owner_id = @owner_id 
        AND rv.status = 'visible'
-     GROUP BY ps.business_id, DATE_FORMAT(r.picked_up_at, '%Y-%m')
+     GROUP BY ps.business_id, month
 )
-SELECT b.business_id, b.name AS business_name, rev.month,
-       rev.revenue, rev.items_rescued, rev.pickups,
-       rat.avg_rating, COALESCE(rat.review_count, 0) AS review_count
+SELECT b.business_id, 
+       b.name AS business_name, 
+       rev.month,
+       rev.revenue, 
+       rev.items_rescued, 
+       rev.pickups,
+       rat.avg_rating, 
+       COALESCE(rat.review_count, 0) AS review_count
   FROM revenue rev
   JOIN businesses b     ON b.business_id = rev.business_id
   LEFT JOIN ratings rat ON rat.business_id = rev.business_id

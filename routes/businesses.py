@@ -273,7 +273,7 @@ def reject_business(business_id):
 
 @bp.route("/businesses/<int:business_id>")
 def profile(business_id):
-    # Q-02 from sql/queries_ali.sql; only @business_id is replaced by %s.
+    # Q-02 (FR-08) from sql/queries_ali.sql; only @business_id is replaced by %s.
     connection = get_connection()
     try:
         with connection.cursor() as cursor:
@@ -303,20 +303,11 @@ def profile(business_id):
                                         AND sc.start_time > NOW()
                                         AND sc.end_time <= l.best_before
                                         AND sc.remaining > 0))  AS active_listings,
-                       (SELECT ROUND(AVG(v.rating), 2)               -- NULL when there are no reviews
-                        FROM reviews v
-                        JOIN reservations r ON r.reservation_id = v.reservation_id
-                        JOIN pickup_slots s ON s.slot_id = r.slot_id
-                        WHERE s.business_id = b.business_id
-                          AND v.status = 'visible')             AS avg_rating,
-                       (SELECT COUNT(*)
-                        FROM reviews v
-                        JOIN reservations r ON r.reservation_id = v.reservation_id
-                        JOIN pickup_slots s ON s.slot_id = r.slot_id
-                        WHERE s.business_id = b.business_id
-                          AND v.status = 'visible')             AS review_count
+                       vr.avg_rating,                                -- NULL when there are no reviews
+                       COALESCE(vr.review_count, 0)             AS review_count
                 FROM businesses b
                 JOIN users o ON o.user_id = b.owner_id
+                LEFT JOIN v_business_rating vr ON vr.business_id = b.business_id
                 WHERE b.business_id = %s
                   AND b.approval_status = 'approved'            -- customer-facing visibility
                   AND o.status = 'active'                       -- owner not suspended or deleted
@@ -339,39 +330,44 @@ def dashboard():
             cursor.execute("""
                 WITH revenue AS (
                     SELECT ps.business_id,
-                           DATE_FORMAT(r.picked_up_at, '%%Y-%%m') AS month,
-                           SUM(ri.quantity * ri.unit_price)     AS revenue,
-                           SUM(ri.quantity)                     AS items_rescued,
-                           COUNT(DISTINCT r.reservation_id)     AS pickups
-                      FROM reservations r
-                      JOIN reservation_items ri ON ri.reservation_id = r.reservation_id
-                      JOIN pickup_slots ps      ON ps.slot_id = r.slot_id
-                      JOIN businesses b         ON b.business_id = ps.business_id
-                     WHERE b.owner_id = %s
-                       AND r.status = 'picked_up'
-                     GROUP BY ps.business_id, DATE_FORMAT(r.picked_up_at, '%%Y-%%m')
+                        DATE_FORMAT(r.picked_up_at, '%%Y-%%m') AS month,
+                        SUM(ri.quantity * ri.unit_price)     AS revenue,
+                        SUM(ri.quantity)                     AS items_rescued,
+                        COUNT(DISTINCT r.reservation_id)     AS pickups
+                    FROM reservations r
+                    JOIN reservation_items ri ON ri.reservation_id = r.reservation_id
+                    JOIN pickup_slots ps      ON ps.slot_id = r.slot_id
+                    JOIN businesses b         ON b.business_id = ps.business_id
+                    WHERE b.owner_id = %s
+                    AND r.status = 'picked_up'
+                    GROUP BY ps.business_id, month
                 ),
                 ratings AS (
                     SELECT ps.business_id,
-                           DATE_FORMAT(r.picked_up_at, '%%Y-%%m') AS month,
-                           ROUND(AVG(rv.rating), 2)             AS avg_rating,
-                           COUNT(*)                             AS review_count
-                      FROM reviews rv
-                      JOIN reservations r  ON r.reservation_id = rv.reservation_id
-                      JOIN pickup_slots ps ON ps.slot_id = r.slot_id
-                      JOIN businesses b    ON b.business_id = ps.business_id
-                     WHERE b.owner_id = %s
-                       AND rv.status = 'visible'
-                     GROUP BY ps.business_id, DATE_FORMAT(r.picked_up_at, '%%Y-%%m')
+                        DATE_FORMAT(r.picked_up_at, '%%Y-%%m') AS month,
+                        ROUND(AVG(rv.rating), 2)             AS avg_rating,
+                        COUNT(*)                             AS review_count
+                    FROM reviews rv
+                    JOIN reservations r  ON r.reservation_id = rv.reservation_id
+                    JOIN pickup_slots ps ON ps.slot_id = r.slot_id
+                    JOIN businesses b    ON b.business_id = ps.business_id
+                    WHERE b.owner_id = %s
+                    AND rv.status = 'visible'
+                    GROUP BY ps.business_id, month
                 )
-                SELECT b.business_id, b.name AS business_name, rev.month,
-                       rev.revenue, rev.items_rescued, rev.pickups,
-                       rat.avg_rating, COALESCE(rat.review_count, 0) AS review_count
-                  FROM revenue rev
-                  JOIN businesses b     ON b.business_id = rev.business_id
-                  LEFT JOIN ratings rat ON rat.business_id = rev.business_id
-                                       AND rat.month = rev.month
-                 ORDER BY b.name, b.business_id, rev.month DESC
+                SELECT b.business_id, 
+                    b.name AS business_name, 
+                    rev.month,
+                    rev.revenue, 
+                    rev.items_rescued, 
+                    rev.pickups,
+                    rat.avg_rating, 
+                    COALESCE(rat.review_count, 0) AS review_count
+                FROM revenue rev
+                JOIN businesses b     ON b.business_id = rev.business_id
+                LEFT JOIN ratings rat ON rat.business_id = rev.business_id
+                                    AND rat.month = rev.month
+                ORDER BY b.name, b.business_id, rev.month DESC
             """, (session["user_id"], session["user_id"]))
             rows = cursor.fetchall()
     finally:
