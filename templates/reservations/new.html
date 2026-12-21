@@ -2,8 +2,6 @@
 {% import "_macros.html" as ui %}
 {% block title %}Make a reservation | ByteBites{% endblock %}
 
-{# csrf_token is a string on this page (from new_reservation), not the function that
-   the other pages call. #}
 {% block content %}
 <div class="head">
   <h1>Make a reservation</h1>
@@ -22,33 +20,45 @@
     <p class="lead">{{ selected.business_name }}</p>
     {{ ui.price(selected, "price-large") }}
     {% if slots %}
-    <form class="booking" method="post" action="{{ url_for('reservations.create_reservation') }}" data-booking="{{ selected.discounted_price }}">
-      <input type="hidden" name="csrf_token" value="{{ csrf_token }}">
+    <form class="booking" method="get" action="{{ url_for('reservations.new_reservation') }}">
       <input type="hidden" name="listing_id" value="{{ selected.listing_id }}">
       <fieldset>
         <legend>Pickup time</legend>
         <div class="slots">
           {% for slot in slots %}
-          <label><input type="radio" name="slot_id" value="{{ slot.slot_id }}" required {% if loop.first %}checked{% endif %}>
+          <label><input type="radio" name="slot_id" value="{{ slot.slot_id }}" required {% if (selected_slot and selected_slot.slot_id == slot.slot_id) or (not selected_slot and loop.first) %}checked{% endif %}>
             <span>{{ ui.when(slot.start_time, slot.end_time) }} <span class="sub">{{ slot.remaining }} place{{ "" if slot.remaining == 1 else "s" }} left</span></span></label>
           {% endfor %}
         </div>
       </fieldset>
-      <div class="booking-foot">
+      <button type="submit" class="button-wide">Choose items</button>
+    </form>
+    {% if selected_slot and offers %}
+    <form class="booking" method="post" action="{{ url_for('reservations.create_reservation') }}" data-booking>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="listing_id" value="{{ selected.listing_id }}">
+      <input type="hidden" name="slot_id" value="{{ selected_slot.slot_id }}">
+      <h3>Items for {{ ui.when(selected_slot.start_time, selected_slot.end_time) }}</h3>
+      <p class="hint">Choose quantities from this shop. Leave unwanted items at zero.</p>
+      {% for offer in offers %}
         <div class="quantity">
-          <label for="quantity">Quantity ({{ selected.quantity_available }} available)</label>
+          <label for="quantity_{{ offer.listing_id }}">{{ offer.item_name }} — {{ offer.discounted_price }} TL ({{ offer.quantity_available }} available)</label>
           <div class="stepper">
             <button type="button" data-step="-1" aria-label="One less" hidden>&minus;</button>
-            <input type="number" id="quantity" name="quantity" min="1" max="{{ selected.quantity_available }}" value="1" required>
+            <input type="number" id="quantity_{{ offer.listing_id }}" name="quantity_{{ offer.listing_id }}" min="0" max="{{ offer.quantity_available }}" value="{{ 1 if offer.listing_id == selected.listing_id else 0 }}" data-unit-price="{{ offer.discounted_price }}" required>
             <button type="button" data-step="1" aria-label="One more" hidden>+</button>
           </div>
         </div>
-        {# app.js shows the total and the two buttons; the server computes the real total. #}
+      {% endfor %}
+      <div class="booking-foot">
         <p class="total" aria-live="polite" hidden>Total <strong data-total></strong></p>
       </div>
-      <button type="submit" class="button-wide">Reserve</button>
+      <button type="submit" class="button-wide">Reserve items</button>
       <p class="hint">Allergy? Check the listing card or ask the shop before you reserve.</p>
     </form>
+    {% elif request.args.get('slot_id') %}
+    <p class="flash">The selected pickup slot is no longer available. Choose another one.</p>
+    {% endif %}
     {% else %}
     <p>No pickup slots are available for this listing.</p>
     {% endif %}

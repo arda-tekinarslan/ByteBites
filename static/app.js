@@ -14,21 +14,27 @@ if (filters && window.matchMedia("(max-width: 900px)").matches) filters.open = f
 // Reservation form: minus / plus buttons and the live total. Without JavaScript the
 // number field alone does the same job.
 document.querySelectorAll("[data-booking]").forEach(function (form) {
-  var input = form.querySelector("input[name=quantity]");
+  var inputs = form.querySelectorAll("input[data-unit-price]");
   var total = form.querySelector("[data-total]");
+  if (!inputs.length || !total) return;
   function refresh() {
-    var amount = Math.max(1, parseInt(input.value, 10) || 1);
-    total.textContent = (amount * parseFloat(form.dataset.booking)).toFixed(2) + " TL";
+    var amount = 0;
+    inputs.forEach(function (input) {
+      amount += Math.max(0, parseInt(input.value, 10) || 0) * Number(input.dataset.unitPrice);
+    });
+    total.textContent = amount.toFixed(2) + " TL";
   }
   form.querySelectorAll("[data-step]").forEach(function (button) {
     button.hidden = false;
     button.addEventListener("click", function () {
-      var next = (parseInt(input.value, 10) || 1) + Number(button.dataset.step);
-      input.value = Math.min(Number(input.max), Math.max(1, next));
+      var input = button.parentElement.querySelector("input[data-unit-price]");
+      if (!input) return;
+      var next = (parseInt(input.value, 10) || 0) + Number(button.dataset.step);
+      input.value = Math.min(Number(input.max), Math.max(Number(input.min), next));
       refresh();
     });
   });
   total.parentElement.hidden = false;
-  input.addEventListener("input", refresh);
+  inputs.forEach(function (input) { input.addEventListener("input", refresh); });
   refresh();
 });

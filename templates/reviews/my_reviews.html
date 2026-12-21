@@ -16,6 +16,23 @@
     {% elif item.review_id %}
       {% if item.comment %}<p>{{ item.comment }}</p>{% endif %}
       {% if item.owner_reply %}<p class="reply"><strong>Reply from the shop</strong><br>{{ item.owner_reply }}</p>{% endif %}
+      <details>
+        <summary>Edit review</summary>
+        <form class="form" method="post" action="{{ url_for('reviews.edit_review', review_id=item.review_id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <label>Rating
+            <select name="rating" required>
+              {% for value in range(5, 0, -1) %}<option value="{{ value }}" {% if item.rating == value %}selected{% endif %}>{{ value }} / 5</option>{% endfor %}
+            </select>
+          </label>
+          <label>Comment (optional) <textarea name="comment" maxlength="2000" rows="3">{{ item.comment or '' }}</textarea></label>
+          <button type="submit">Save changes</button>
+        </form>
+      </details>
+      <form method="post" action="{{ url_for('reviews.delete_review', review_id=item.review_id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <button class="button-quiet" type="submit">Delete review</button>
+      </form>
     {% else %}
     <details>
       <summary>Write a review</summary>

@@ -1,0 +1,74 @@
+{% extends "base.html" %}
+{% import "_macros.html" as ui %}
+{% block title %}Incoming reservations | ByteBites{% endblock %}
+
+{% macro action_fields(reservation_id, action, page) %}
+    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+    <input type="hidden" name="reservation_id" value="{{ reservation_id }}">
+    <input type="hidden" name="action" value="{{ action }}">
+    <input type="hidden" name="page" value="{{ page }}">
+{% endmacro %}
+
+{% block content %}
+<h1>Incoming reservations</h1>
+{% if reservations %}
+    <table class="stack">
+        <thead>
+            <tr>
+                <th>ID</th>
+                <th>Business</th>
+                <th>Customer</th>
+                <th>Pickup time</th>
+                <th>Status</th>
+                <th>Items</th>
+                <th>Total (TL)</th>
+                <th>Actions</th>
+            </tr>
+        </thead>
+        <tbody>
+            {% for reservation in reservations %}
+                <tr>
+                    <td>{{ reservation.reservation_id }}</td>
+                    <td data-label="Business">{{ reservation.business_name }}</td>
+                    <td data-label="Customer">{{ reservation.customer_name }}</td>
+                    <td data-label="Pickup time">{{ ui.when(reservation.start_time, reservation.end_time) }}</td>
+                    <td data-label="Status">{{ ui.status(reservation.status) }}</td>
+                    <td data-label="Items">{{ reservation.item_count or 0 }}</td>
+                    <td data-label="Total">{{ reservation.total_amount if reservation.total_amount is not none else '-' }}</td>
+                    <td data-label="Actions"><div class="links">
+                        {% if reservation.can_confirm %}
+                            <form method="post" action="{{ url_for('reservations.update_reservation') }}">
+                                {{ action_fields(reservation.reservation_id, 'confirm', page) }}
+                                <button type="submit">Confirm</button>
+                            </form>
+                        {% endif %}
+                        {% if reservation.can_pick_up %}
+                            <form method="post" action="{{ url_for('reservations.update_reservation') }}">
+                                {{ action_fields(reservation.reservation_id, 'pickup', page) }}
+                                <label for="pickup_code_{{ reservation.reservation_id }}">Pickup code</label>
+                                <input type="text" id="pickup_code_{{ reservation.reservation_id }}"
+                                       name="pickup_code" minlength="8" maxlength="8" required>
+                                <button type="submit">Mark picked up</button>
+                            </form>
+                        {% endif %}
+                        {% if reservation.can_mark_no_show %}
+                            <form method="post" action="{{ url_for('reservations.update_reservation') }}">
+                                {{ action_fields(reservation.reservation_id, 'no_show', page) }}
+                                <button type="submit">Mark no-show</button>
+                            </form>
+                        {% endif %}
+                    </div></td>
+                </tr>
+            {% endfor %}
+        </tbody>
+    </table>
+{% else %}
+    <p>There are no reservations on this page.</p>
+{% endif %}
+{% if page > 1 %}
+    <a href="{{ url_for('reservations.owner_reservations', page=page - 1) }}">Previous page</a>
+{% endif %}
+{% if has_next %}
+    <a href="{{ url_for('reservations.owner_reservations', page=page + 1) }}">Next page</a>
+{% endif %}
+{% endblock %}

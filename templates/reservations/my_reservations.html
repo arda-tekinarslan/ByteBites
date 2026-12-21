@@ -9,8 +9,8 @@
 </div>
 
 {% if reservations %}
-{% set open = reservations|selectattr('status', 'in', ['pending', 'confirmed'])|list %}
-{% set closed = reservations|rejectattr('status', 'in', ['pending', 'confirmed'])|list %}
+{% set open = reservations|selectattr('is_active')|list %}
+{% set closed = reservations|rejectattr('is_active')|list %}
 
 {% if open %}
 <h2>Open reservations</h2>
@@ -21,7 +21,13 @@
     <div class="ticket-code"><strong class="code"><span class="sr">Pickup code </span>{{ r.pickup_code }}</strong>{{ ui.status(r.status) }}</div>
     <p>{{ ui.when(r.start_time, r.end_time) }}</p>
     <p>{{ r.pickup_address }}</p>
-    <p>{% if r.total_amount is not none %}Total {{ r.total_amount }} TL{% endif %} <span class="sub">Reservation {{ r.reservation_id }}</span></p>
+    <p>{% if r.total_amount is not none %}Total {{ r.total_amount }} TL{% endif %} <a class="sub" href="{{ url_for('reservations.reservation_detail', reservation_id=r.reservation_id) }}">Reservation {{ r.reservation_id }}</a></p>
+    {% if r.can_cancel %}
+    <form method="post" action="{{ url_for('reservations.cancel_reservation', reservation_id=r.reservation_id) }}" class="ticket-actions">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="button-quiet">Cancel reservation</button>
+    </form>
+    {% endif %}
   </article>
   {% endfor %}
 </div>
@@ -39,7 +45,7 @@
       <td data-label="Address">{{ r.pickup_address }}</td>
       <td data-label="Status"><span>{{ ui.status(r.status) }}</span></td>
       <td data-label="Total" class="number">{% if r.total_amount is not none %}{{ r.total_amount }} TL{% else %}None{% endif %}</td>
-      <td data-label="ID" class="number">{{ r.reservation_id }}</td>
+      <td data-label="ID" class="number"><a href="{{ url_for('reservations.reservation_detail', reservation_id=r.reservation_id) }}">{{ r.reservation_id }}</a></td>
     </tr>
     {% endfor %}
   </tbody>
