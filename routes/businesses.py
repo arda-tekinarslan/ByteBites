@@ -197,10 +197,16 @@ def delete_business(business_id):
             if cursor.fetchone()["has_reservations"]:
                 flash(f"'{business['name']}' has reservations, so it cannot be deleted.")
             else:
-                # Its slots, food items and listings are deleted too (ON DELETE CASCADE).
-                cursor.execute("DELETE FROM businesses WHERE business_id = %s", (business_id,))
-                connection.commit()
-                flash(f"'{business['name']}' was deleted.")
+                try:
+                    # Its slots, food items and listings are deleted too (ON DELETE CASCADE).
+                    cursor.execute("DELETE FROM businesses WHERE business_id = %s", (business_id,))
+                    connection.commit()
+                    flash(f"'{business['name']}' was deleted.")
+                except pymysql.MySQLError as e:
+                    # A reservation made after the check above still blocks the delete:
+                    # reservations -> pickup_slots is ON DELETE RESTRICT (error 1451).
+                    connection.rollback()
+                    flash(f"'{business['name']}' could not be deleted (database error {e.args[0]}).")
     finally:
         connection.close()
     return redirect(url_for("businesses.owner_list"))
