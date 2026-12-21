@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Sign up | ByteBites{% endblock %}
+{% block content %}
+<h1>Create an account</h1>
+<form class="form" method="post">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+  <label>Full name <input name="full_name" maxlength="100" required value="{{ form.get('full_name','') }}"></label>
+  <label>E-mail <input type="email" name="email" maxlength="255" required autocomplete="email" value="{{ form.get('email','') }}"></label>
+  <label>Phone <input type="tel" name="phone" minlength="10" maxlength="20" required value="{{ form.get('phone','') }}"></label>
+  <label>District (optional) <input name="district" maxlength="50" value="{{ form.get('district','') }}"></label>
+  <label>Account type <select name="role" required><option value="customer" {% if form.get('role')=='customer' %}selected{% endif %}>Customer</option><option value="owner" {% if form.get('role')=='owner' %}selected{% endif %}>Business owner</option></select></label>
+  <label>Password <input type="password" name="password" minlength="8" maxlength="128" required autocomplete="new-password"></label>
+  <label>Confirm password <input type="password" name="confirm_password" minlength="8" maxlength="128" required autocomplete="new-password"></label>
+  <button type="submit">Sign up</button>
+  <p>Already registered? <a href="{{ url_for('auth.login') }}">Log in</a></p>
+</form>
+{% endblock %}

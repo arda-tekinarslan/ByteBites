@@ -1,0 +1,13 @@
+{% extends "base.html" %}
+{% block title %}Reports | ByteBites{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<p><a href="{{ url_for('admin.users') }}">Users</a> · <a href="{{ url_for('admin.categories') }}">Categories</a></p>
+{% for title, rows, columns in reports %}
+<h2>{{ title }} ({{ rows|length }})</h2>
+{% if rows %}
+<table class="stack"><thead><tr>{% for column in columns %}<th>{{ column|replace('_',' ')|capitalize }}</th>{% endfor %}</tr></thead>
+<tbody>{% for row in rows %}<tr>{% for column in columns %}<td data-label="{{ column|replace('_',' ')|capitalize }}">{{ row[column] if row[column] is not none else '—' }}</td>{% endfor %}</tr>{% endfor %}</tbody></table>
+{% else %}<p>No matching records.</p>{% endif %}
+{% endfor %}
+{% endblock %}
