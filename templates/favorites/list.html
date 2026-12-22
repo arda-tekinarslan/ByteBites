@@ -42,4 +42,13 @@
   <div class="empty"><h2>You have no favorites yet.</h2><p>Choose a shop above, or use the button on its profile page.</p></div>
   {% endif %}
 </div>
+
+{% if favorites %}
+<h2>Deals from your favorites</h2>
+{% if feed %}
+<div class="deals">{% for l in feed %}{{ ui.deal(l) }}{% endfor %}</div>
+{% else %}
+<p class="lead">Your favorite shops have no deals to pick up right now.</p>
+{% endif %}
+{% endif %}
 {% endblock %}

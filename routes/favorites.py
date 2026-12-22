@@ -2,8 +2,19 @@ from flask import Blueprint, abort, flash, redirect, render_template, request, s
 
 from auth import check_csrf, role_required
 from db import get_connection
+from routes.listings import listings_sql
 
 bp = Blueprint("favorites", __name__)
+
+FEED_SIZE = 12
+
+# Q-07: the Q-01 text, limited to the customer's favorite businesses. Sharing the text
+# means an offer in the feed follows the same visibility and pickup rules as the search.
+FEED_SQL = listings_sql(
+    "l.best_before, l.listing_id",
+    """
+          AND b.business_id IN (SELECT fv.business_id FROM favorites fv
+                                WHERE fv.customer_id = %s)""")
 
 
 @bp.get("/favorites")
@@ -33,7 +44,10 @@ def list_favorites():
             ORDER BY b.name, b.business_id
         """, (customer_id,))
         businesses = cursor.fetchall()
-    return render_template("favorites/list.html", favorites=favorites, businesses=businesses)
+        cursor.execute(FEED_SQL, (customer_id, FEED_SIZE, 0))
+        feed = cursor.fetchall()
+    return render_template("favorites/list.html", favorites=favorites, businesses=businesses,
+                           feed=feed)
 
 
 @bp.post("/favorites")

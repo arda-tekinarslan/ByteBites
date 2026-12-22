@@ -1,0 +1,32 @@
+{% extends "base.html" %}
+{% block title %}My savings | ByteBites{% endblock %}
+
+{% block content %}
+<div class="head">
+  <h1>My savings</h1>
+  <a href="{{ url_for('reservations.my_reservations') }}">My reservations</a>
+</div>
+
+{% if total %}
+<p class="lead">You saved {{ total.savings }} TL and rescued {{ total['items'] }} items in {{ total.pickups }} pickup{{ "" if total.pickups == 1 else "s" }}.</p>
+<table class="stack">
+  <thead><tr><th>Month</th><th>Pickups</th><th>Items</th><th>Original price</th><th>You paid</th><th>You saved</th></tr></thead>
+  <tbody>
+    {% for m in months + [total] %}
+    <tr>
+      <td>{% if m.is_total %}<strong>Total</strong>{% else %}{{ m.month }}{% endif %}</td>
+      <td data-label="Pickups" class="number">{{ m.pickups }}</td>
+      {# m['items'], because m.items is the dict method in Jinja #}
+      <td data-label="Items" class="number">{{ m['items'] }}</td>
+      <td data-label="Original price" class="number">{{ m.original_total }} TL</td>
+      <td data-label="You paid" class="number">{{ m.paid }} TL</td>
+      <td data-label="You saved" class="number"><strong>{{ m.savings }} TL</strong></td>
+    </tr>
+    {% endfor %}
+  </tbody>
+</table>
+<p class="sub">Only picked-up reservations count. The prices are the ones from the day you reserved.</p>
+{% else %}
+<div class="empty"><h2>No savings yet.</h2><p>Your savings appear here after your first pickup.</p><a class="button" href="{{ url_for('listings.search') }}">Show all deals</a></div>
+{% endif %}
+{% endblock %}

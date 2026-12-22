@@ -211,6 +211,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 /* 7 Tables and forms ---------------------------------------------------- */
 .head { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--s2) var(--s5); margin-bottom: var(--s5); }
 .head h1, .head h2 { margin: 0; }
+.narrow + h2 { margin-top: var(--s6); }
 .links { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s2) var(--s4); }
 .links > a:not(.button), .head > a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; font-weight: 600; }
 .links form { margin: 0; }

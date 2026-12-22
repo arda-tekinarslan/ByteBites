@@ -22,6 +22,7 @@ def create_app():
     from routes.owner_listings import bp as owner_listings_bp
     from routes.reservations import bp as reservations_bp
     from routes.reviews import bp as reviews_bp
+    from routes.savings import bp as savings_bp
     from routes.slots import bp as slots_bp
 
     app.jinja_env.globals["csrf_token"] = csrf_token
@@ -35,6 +36,7 @@ def create_app():
     app.register_blueprint(owner_listings_bp)
     app.register_blueprint(reservations_bp)
     app.register_blueprint(reviews_bp)
+    app.register_blueprint(savings_bp)
     app.register_blueprint(slots_bp)
     # Everyone adds their own blueprint line above (e.g. users, reviews, favorites)
 

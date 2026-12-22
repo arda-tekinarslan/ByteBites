@@ -4,15 +4,16 @@
 
 {% block content %}
 <div class="narrow">
-  <h1>Businesses with above-average ratings</h1>
-  <p class="lead">Compared with the average rating of rated, public businesses.</p>
+  <h1>Top rated shops by district</h1>
+  <p class="lead">The best 3 shops of each district: at least 5 reviews and a rating above the ByteBites average.</p>
   {% if ratings %}
   <table class="stack">
-    <thead><tr><th>Business</th><th>Rating</th><th>Reviews</th></tr></thead>
+    <thead><tr><th>District</th><th>Business</th><th>Rating</th><th>Reviews</th></tr></thead>
     <tbody>
       {% for business in ratings %}
       <tr>
-        <td><a href="{{ url_for('businesses.profile', business_id=business.business_id) }}">{{ business.name }}</a></td>
+        <td>{{ business.district }}</td>
+        <td data-label="Business"><span>{{ business.district_rank }}. <a href="{{ url_for('businesses.profile', business_id=business.business_id) }}">{{ business.name }}</a></span></td>
         <td data-label="Rating">{{ ui.rating(business.avg_rating) }}</td>
         <td data-label="Reviews"><a href="{{ url_for('reviews.business_reviews', business_id=business.business_id) }}">{{ business.review_count }} review{{ "" if business.review_count == 1 else "s" }}</a></td>
       </tr>

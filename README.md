@@ -64,7 +64,7 @@ Run every file in `sql/triggers/` (Workbench: open each file and Execute all). F
 mysql -u root -p < sql/triggers/trg_listings_price_insert.sql
 ```
 
-Check: `SHOW TRIGGERS FROM bytebites;` lists all of them.
+Check: `SHOW TRIGGERS FROM bytebites;` lists all 10 of them.
 
 ### 7. Run the app
 
@@ -92,9 +92,25 @@ python sql/seed.py --size full --password YOUR_MYSQL_PASSWORD
 | `sql/schema_<name>.sql` | Each member's own tables (the same definitions as in `schema.sql`) |
 | `sql/crud_<name>.sql` | Example INSERT / SELECT / UPDATE / DELETE operations on that member's tables |
 | `sql/queries_<name>.sql` | That member's complex queries from Milestone 2 |
+| `sql/queries_reviews.sql`, `sql/tests_reviews.sql` | Q-06, Q-07, Q-08 and the integrity tests of the reviews and favorites module, written by the team after Yusuf left |
 | `sql/tests_<name>.sql` | Integrity constraint tests: each statement marked *Expected: ERROR* must fail. Runs in one transaction and rolls back, so it leaves no data. Run with `mysql -u root -p --force < sql/tests_<name>.sql`, or in Workbench turn off *Query → Stop Script Execution on Errors* first |
 
 Run these only after `schema.sql`, `seed.py` and the triggers.
+
+## Integration tests
+
+`tests/` runs the real Flask routes against a **disposable** MySQL instance. Never point it at your own database: it leaves its rows there.
+
+```
+docker run -d --rm --name bytebites-test -e MYSQL_ROOT_PASSWORD=disposable -p 127.0.0.1:3307:3306 mysql:8.0 --default-time-zone=+03:00
+```
+
+Load `schema.sql` and every trigger there, then set `DB_HOST=127.0.0.1`, `DB_PORT=3307`, `DB_USER=root`, `DB_PASSWORD=disposable`, `DB_NAME=bytebites`, `SECRET_KEY=test` and `BYTEBITES_TEST_DB=disposable` and run:
+
+```
+python -m unittest discover -s tests -p test_hussein.py -v                  (needs an empty database)
+python -m unittest discover -s tests -p test_reservations_reviews.py -v     (concurrency, rollback, reviews, savings)
+```
 
 ## Team rules
 

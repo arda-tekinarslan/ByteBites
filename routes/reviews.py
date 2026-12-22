@@ -214,19 +214,35 @@ def remove_review(review_id):
 
 @bp.get("/reports/ratings")
 def ratings_report():
+    # Q-08: the best 3 shops of each district with at least 5 visible reviews and an
+    # average above the platform average (all visible reviews).
     with get_connection() as connection, connection.cursor() as cursor:
         cursor.execute("""
-            WITH ratings AS (
-                SELECT b.business_id, b.name, vr.avg_rating, vr.review_count
-                FROM v_business_rating AS vr
-                JOIN businesses AS b ON b.business_id = vr.business_id
-                JOIN users AS o ON o.user_id = b.owner_id
-                WHERE b.approval_status = 'approved' AND o.status = 'active'
+            WITH rated AS (
+                SELECT b.business_id, b.name, b.district,
+                       ROUND(AVG(v.rating), 2) AS avg_rating,
+                       COUNT(*) AS review_count
+                FROM reviews v
+                JOIN reservations r ON r.reservation_id = v.reservation_id
+                JOIN pickup_slots s ON s.slot_id = r.slot_id
+                JOIN businesses b   ON b.business_id = s.business_id
+                JOIN users o        ON o.user_id = b.owner_id
+                WHERE v.status = 'visible'
+                  AND b.approval_status = 'approved'
+                  AND o.status = 'active'
+                GROUP BY b.business_id, b.name, b.district
+                HAVING COUNT(*) >= 5
+                   AND AVG(v.rating) > (SELECT AVG(rating) FROM reviews WHERE status = 'visible')
+            ), ranked AS (
+                SELECT rated.*,
+                       RANK() OVER (PARTITION BY district
+                                    ORDER BY avg_rating DESC, review_count DESC) AS district_rank
+                FROM rated
             )
-            SELECT business_id, name, avg_rating, review_count
-            FROM ratings
-            WHERE avg_rating > (SELECT AVG(avg_rating) FROM ratings)
-            ORDER BY avg_rating DESC, review_count DESC, business_id
+            SELECT district, district_rank, business_id, name, avg_rating, review_count
+            FROM ranked
+            WHERE district_rank <= 3
+            ORDER BY district, district_rank, business_id
         """)
         ratings = cursor.fetchall()
     return render_template("reviews/ratings.html", ratings=ratings)
