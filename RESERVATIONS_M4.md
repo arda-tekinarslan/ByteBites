@@ -1,6 +1,6 @@
-# ByteBites Milestone 4 ÔÇö Reservations
+# ByteBites Milestone 4 — Reservations
 
-Mehmet Selim ├ûz├╝tok ┬À FR-13ÔÇô16, NFR-07ÔÇô08 ┬À Q-04ÔÇô05
+Mehmet Selim Özütok · FR-13–16, NFR-07–08 · Q-04–05
 
 ## ER mapping and normalization
 
@@ -36,7 +36,7 @@ Q-04 uses the grouped capacity view to count non-cancelled reservations. Its fin
 
 Use the [project setup](README.md#first-time-setup) to load the seed data, install the triggers and start Flask. Run [crud_mehmet.sql](sql/crud_mehmet.sql) in Workbench to inspect the SQL for a reservation lifecycle in a transaction that rolls back. The script deletes its own cancelled example to demonstrate cascade deletion of its line.
 
-Run [tests_mehmet.sql](sql/tests_mehmet.sql) after setup. Disable **Query ÔåÆ Stop Script Execution on Errors** in Workbench so the script reaches its final rollback. The nine expected errors are listed beside their statements.
+Run [tests_mehmet.sql](sql/tests_mehmet.sql) after setup. Disable **Query → Stop Script Execution on Errors** in Workbench so the script reaches its final rollback. The nine expected errors are listed beside their statements.
 
 ## Demo
 
