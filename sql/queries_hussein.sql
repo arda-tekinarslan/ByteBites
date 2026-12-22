@@ -11,7 +11,7 @@ JOIN reservations r ON r.customer_id = u.user_id
 WHERE u.role = 'customer'
   AND r.status IN ('picked_up', 'no_show')
 GROUP BY u.user_id, u.full_name, u.email
-HAVING no_show_rate > 0.3
+HAVING SUM(CASE WHEN r.status = 'no_show' THEN 1 ELSE 0 END) / COUNT(*) > 0.3
 ORDER BY no_show_rate DESC, no_show_count DESC;
 -- Q10
 SELECT c.category_id,
@@ -38,6 +38,7 @@ JOIN (
     SELECT user_id
     FROM users
     WHERE role = 'customer' AND status = 'active'
+      AND created_at < NOW() - INTERVAL 30 DAY
     EXCEPT
     SELECT active_id
     FROM (
