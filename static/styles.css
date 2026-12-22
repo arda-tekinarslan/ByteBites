@@ -120,7 +120,7 @@ fieldset { border: 0; margin: 0; padding: 0; min-width: 0; }
 .main-nav a[aria-current] { border-bottom-color: var(--plum); color: var(--plum); }
 .main-nav .icon { display: none; }
 .account { display: flex; align-items: center; gap: var(--s4); white-space: nowrap; }
-.account-name { max-width: 140px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
+.account-name { max-width: 240px; overflow: hidden; text-overflow: ellipsis; color: var(--muted); }
 .account > a:not(.button) { display: inline-flex; align-items: center; min-height: 44px; }
 
 .foot { background: var(--plum-deep); color: #fff; padding: var(--s7) 0; }
